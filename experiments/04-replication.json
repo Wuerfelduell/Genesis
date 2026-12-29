@@ -1,0 +1,51 @@
+{
+  "title": "E04 · Replikation und Kontrolle ohne Lernen",
+  "hours": 115200,
+  "seeds": [
+    210001,
+    210002,
+    210003,
+    210004,
+    210005,
+    210006,
+    210007,
+    210008,
+    210009,
+    210010,
+    210011,
+    210012,
+    210013,
+    210014,
+    210015,
+    210016
+  ],
+  "groups": [
+    {
+      "name": "Referenz"
+    },
+    {
+      "name": "OhneMitteilungen",
+      "parameters": {
+        "communication": false
+      }
+    },
+    {
+      "name": "WenigerRessourcen",
+      "parameters": {
+        "resources": 0.35
+      }
+    },
+    {
+      "name": "OhneGedaechtnis",
+      "parameters": {
+        "memory": 0
+      }
+    },
+    {
+      "name": "OhneLernen",
+      "parameters": {
+        "learning": 0
+      }
+    }
+  ]
+}

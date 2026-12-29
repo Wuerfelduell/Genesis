@@ -1,0 +1,59 @@
+{
+  "title": "E03 · Ressourcen, Sichtweite und die erste Woche",
+  "hours": 168,
+  "seeds": [
+    7,
+    103,
+    811,
+    2027,
+    5701,
+    9901,
+    17011,
+    45139,
+    110001,
+    110002,
+    110003,
+    110004,
+    110005,
+    110006,
+    110007,
+    110008
+  ],
+  "groups": [
+    {
+      "name": "Referenz"
+    },
+    {
+      "name": "WenigerRessourcen",
+      "parameters": {
+        "resources": 0.35
+      }
+    },
+    {
+      "name": "MittlereRessourcen",
+      "parameters": {
+        "resources": 0.65
+      }
+    },
+    {
+      "name": "Nahsicht",
+      "parameters": {
+        "vision": 1
+      }
+    },
+    {
+      "name": "NahsichtWeniger",
+      "parameters": {
+        "vision": 1,
+        "resources": 0.35
+      }
+    },
+    {
+      "name": "NahsichtMittel",
+      "parameters": {
+        "vision": 1,
+        "resources": 0.65
+      }
+    }
+  ]
+}
