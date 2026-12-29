@@ -8,7 +8,7 @@ use flate2::{Compression, read::ZlibDecoder, write::ZlibEncoder};
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde::Serialize;
 use std::{
-    io::Read,
+    io::{BufReader, BufWriter, Read},
     path::Path,
     sync::{Arc, Mutex, MutexGuard},
     time::Duration,
@@ -50,8 +50,13 @@ pub struct Packed {
 }
 impl Packed {
     pub fn encode(state: &State) -> Result<Self> {
-        let mut zip = ZlibEncoder::new(Vec::new(), Compression::fast());
-        bincode::serialize_into(&mut zip, state)?;
+        // A terrain contains millions of scalar writes. Pass blocks, not individual bytes, to zlib.
+        let mut stream = BufWriter::with_capacity(
+            128 * 1024,
+            ZlibEncoder::new(Vec::new(), Compression::fast()),
+        );
+        bincode::serialize_into(&mut stream, state)?;
+        let zip = stream.into_inner().map_err(|e| e.into_error())?;
         let bytes = zip.finish()?;
         let hash = blake3::hash(&bytes).to_hex().to_string();
         Ok(Self { bytes, hash })
@@ -61,7 +66,8 @@ impl Packed {
             blake3::hash(&self.bytes).to_hex().as_str() == self.hash,
             "Prüfsumme des Spielstands stimmt nicht"
         );
-        let mut decoder = ZlibDecoder::new(self.bytes.as_slice());
+        let mut decoder =
+            BufReader::with_capacity(128 * 1024, ZlibDecoder::new(self.bytes.as_slice()));
         let state: State =
             bincode::deserialize_from(&mut decoder).context("Spielstand unlesbar")?;
         ensure!(

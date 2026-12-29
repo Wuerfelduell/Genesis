@@ -139,7 +139,13 @@ impl RunRow {
         let w = &s.world;
         let t = &o.totals;
         let a = &o.analysis;
-        let rate = |x: u64| (o.person_hours != 0).then(|| x as f64 * 1000. / o.person_hours as f64);
+        let rate = |x: u64| {
+            if o.person_hours > 0 {
+                Some(x as f64 * 1000. / o.person_hours as f64)
+            } else {
+                None
+            }
+        };
         Self {
             group: group.into(),
             seed: w.config.seed,

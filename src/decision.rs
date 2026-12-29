@@ -210,12 +210,33 @@ pub fn decide(
         o.variation = rng.range(-noise, noise);
         o.score = o.need + o.learned - o.cost * (1. + 0.5 * g.loss) + o.variation;
     }
-    options.sort_by(|a, b| b.score.total_cmp(&a.score));
+    // Keep only the best four. Strict comparisons preserve the previous stable tie order.
+    let mut ranked = [0usize; 4];
+    for i in 1..options.len() {
+        let mut slot = i.min(4);
+        while slot > 0
+            && options[i]
+                .score
+                .total_cmp(&options[ranked[slot - 1]].score)
+                .is_gt()
+        {
+            if slot < 4 {
+                ranked[slot] = ranked[slot - 1];
+            }
+            slot -= 1;
+        }
+        if slot < 4 {
+            ranked[slot] = i;
+        }
+    }
     Decision {
         tick: cal.tick,
-        choice: options[0],
+        choice: options[ranked[0]],
         considered: options.len(),
-        alternatives: options.iter().skip(1).take(3).copied().collect(),
+        alternatives: ranked[1..options.len().min(4)]
+            .iter()
+            .map(|&i| options[i])
+            .collect(),
         success: false,
         reward: 0.,
     }

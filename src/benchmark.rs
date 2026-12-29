@@ -56,7 +56,11 @@ fn ms(t: Duration) -> f64 {
     t.as_secs_f64() * 1000.
 }
 fn unit(t: Duration, count: u64) -> Option<f64> {
-    (count > 0).then(|| t.as_secs_f64() * 1_000_000. / count as f64)
+    if count > 0 {
+        Some(t.as_secs_f64() * 1_000_000. / count as f64)
+    } else {
+        None
+    }
 }
 fn rss() -> Option<usize> {
     memory_stats::memory_stats().map(|m| m.physical_mem)

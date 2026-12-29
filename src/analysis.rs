@@ -539,10 +539,10 @@ mod tests {
             a.observe(&w, &t);
         }
         assert!(a.first.is_empty());
-        for i in 0..3 {
+        for (i, person) in w.people.iter_mut().take(3).enumerate() {
             for j in 0..3 {
                 if i != j {
-                    w.people[i].social.update(j as u64 + 1, 195, 0.6, 0.);
+                    person.social.update(j as u64 + 1, 195, 0.6, 0.);
                 }
             }
         }

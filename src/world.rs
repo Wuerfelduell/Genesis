@@ -78,7 +78,11 @@ impl World {
     }
     pub fn digest(&self) -> String {
         let mut hasher = blake3::Hasher::new();
-        bincode::serialize_into(&mut hasher, self).expect("serializable state");
+        use std::io::Write;
+        let mut writer = std::io::BufWriter::new(&mut hasher);
+        bincode::serialize_into(&mut writer, self).expect("serializable state");
+        writer.flush().expect("in-memory digest");
+        drop(writer);
         hasher.finalize().to_string()
     }
     pub fn person(&self, id: Id) -> Option<&Person> {

@@ -20,12 +20,18 @@ pub struct Signal {
     pub child: bool,
     pub adult: bool,
     pub distress: bool,
+    #[serde(skip)]
+    xy: (i32, i32),
+    #[serde(skip)]
+    range: u32,
 }
 impl Signal {
     pub fn from(p: &Person, c: &Config) -> Self {
         let age = p.body.age(c);
         Self {
             id: p.id,
+            xy: xy(p.position, c.size),
+            range: 0,
             position: p.position,
             action: p.action,
             held: p.visibility(),
@@ -95,11 +101,35 @@ pub struct View {
 pub fn visible(a: Cell, b: Cell, map: &Terrain) -> bool {
     let (x, y) = xy(a, map.n);
     let (tx, ty) = xy(b, map.n);
-    let steps = distance(a, b, map.n) as i32;
-    for s in 1..steps {
-        let col = (x * (steps - s) + tx * s + steps / 2) / steps;
-        let row = (y * (steps - s) + ty * s + steps / 2) / steps;
-        if map.tiles[row as usize * map.n + col as usize].opaque() {
+    clear_ray(
+        (x, y),
+        (tx, ty),
+        x.abs_diff(tx).max(y.abs_diff(ty)) as i32,
+        map,
+    )
+}
+/// Incremental form of floor((x0*n + i*dx + n/2) / n), including negative slopes.
+fn clear_ray((mut x, mut y): (i32, i32), (tx, ty): (i32, i32), steps: i32, map: &Terrain) -> bool {
+    let (dx, dy) = (tx - x, ty - y);
+    let (mut ex, mut ey) = (steps / 2, steps / 2);
+    for _ in 1..steps {
+        ex += dx;
+        ey += dy;
+        if ex < 0 {
+            x -= 1;
+            ex += steps;
+        } else if ex >= steps {
+            x += 1;
+            ex -= steps;
+        }
+        if ey < 0 {
+            y -= 1;
+            ey += steps;
+        } else if ey >= steps {
+            y += 1;
+            ey -= steps;
+        }
+        if map.tiles[y as usize * map.n + x as usize].opaque() {
             return false;
         }
     }
@@ -160,15 +190,17 @@ impl View {
             }
         }
         let max = self.radius.max(c.hearing) as usize;
-        index.near(pos, c.size, max, |s| {
+        let origin = xy(pos, c.size);
+        index.near(pos, c.size, max, |mut s| {
             if s.id == p.id {
                 return;
             }
-            let d = distance(pos, s.position, c.size);
+            let d = origin.0.abs_diff(s.xy.0).max(origin.1.abs_diff(s.xy.1));
             if d <= self.radius as u32
                 && (d <= 1 || rng.chance(attention))
-                && visible(pos, s.position, map)
+                && clear_ray(origin, s.xy, d as i32, map)
             {
+                s.range = d;
                 self.people.push(s);
             } else if d <= c.hearing as u32 && !matches!(s.action, Action::Rest | Action::Observe) {
                 // Directional sound, no identity, inventory or remote view.
@@ -184,15 +216,42 @@ impl View {
                 }
             }
         });
-        self.people
-            .sort_unstable_by_key(|s| (distance(pos, s.position, c.size), s.id));
-        self.people.truncate((3. + 6. * attention) as usize);
+        // Ranking happens after all random draws. Unique IDs give a total order even on ties.
+        let limit = (3. + 6. * attention) as usize;
+        let rank = |s: &Signal| (s.range, s.id);
+        if self.people.len() > limit * 2 {
+            self.people.select_nth_unstable_by_key(limit, rank);
+            self.people.truncate(limit);
+        }
+        self.people.sort_unstable_by_key(rank);
+        self.people.truncate(limit);
     }
 }
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::terrain::{Biome, Tile};
+    #[test]
+    fn integer_rays_match_original_across_obstacles() {
+        let c = Config {
+            size: 32,
+            ..Config::default()
+        };
+        let map = Terrain::generate(&c);
+        for a in 0..1024 {
+            let (x, y) = xy(a, 32);
+            for b in 0..1024 {
+                let (tx, ty) = xy(b, 32);
+                let steps = distance(a, b, 32) as i32;
+                let expected = (1..steps).all(|s| {
+                    let col = (x * (steps - s) + tx * s + steps / 2) / steps;
+                    let row = (y * (steps - s) + ty * s + steps / 2) / steps;
+                    !map.tiles[(row * 32 + col) as usize].opaque()
+                });
+                assert_eq!(visible(a, b, &map), expected);
+            }
+        }
+    }
     #[test]
     fn occlusion_and_hearing_are_separate() {
         let mut c = Config {
