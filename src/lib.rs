@@ -31,6 +31,8 @@ pub mod engine;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod experiment;
 #[cfg(not(target_arch = "wasm32"))]
+pub mod loss;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod phone;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod server;

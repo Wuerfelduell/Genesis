@@ -255,7 +255,7 @@ impl Observer {
         self.samples.insert(label, tick);
         true
     }
-    fn consume(&mut self, w: &World, t: &Trace, b: &mut Buffer) {
+    pub(crate) fn consume(&mut self, w: &World, t: &Trace, b: &mut Buffer) {
         if !w.people.is_empty() {
             self.active_hours += 1;
         }

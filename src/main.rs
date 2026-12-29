@@ -94,6 +94,13 @@ enum Command {
         #[arg(long)]
         legacy_math: bool,
     },
+    /// Getrennter Verlustversuch mit unveränderter Kontrolle und zwei Eingriffsgruppen
+    Loss {
+        #[arg(long)]
+        plan: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+    },
     /// Gepaarte Versuche aus einem JSON-Plan
     Experiment {
         #[arg(long)]
@@ -231,6 +238,7 @@ fn main() -> Result<()> {
                 )?
             );
         }
+        Command::Loss { plan, out } => genesis::loss::study(&plan, &out)?,
         Command::Experiment { plan, out, jobs } => genesis::experiment::batch(&plan, &out, jobs)?,
         Command::Probe {
             seed,

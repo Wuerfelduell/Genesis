@@ -530,9 +530,23 @@ pub fn batch(path: &Path, out: &Path, jobs: usize) -> Result<()> {
         ))?;
     }
     stats.flush()?;
+    #[derive(Serialize)]
+    struct Study<'a> {
+        model: &'static str,
+        analysis: &'static str,
+        plan: &'a Plan,
+        runs: &'a [RunRow],
+        estimates: &'a [Comparison],
+    }
     write_json(
         out.join("study.json"),
-        &json!({"model":plan.base.arithmetic.model(),"analysis":ANALYSIS,"plan":plan,"runs":rows,"estimates":estimates}),
+        &Study {
+            model: plan.base.arithmetic.model(),
+            analysis: ANALYSIS,
+            plan: &plan,
+            runs: &rows,
+            estimates: &estimates,
+        },
     )?;
     println!(
         "{} Läufe und {} Auswertungen in {}",
@@ -571,6 +585,9 @@ mod tests {
         }
         let study: Value =
             serde_json::from_slice(&fs::read(out.join("study.json")).unwrap()).unwrap();
+        let plan: Value =
+            serde_json::from_slice(&fs::read(out.join("plan.json")).unwrap()).unwrap();
+        assert_eq!(plan, study["plan"]);
         assert_eq!(study["runs"][0]["hash"], study["runs"][1]["hash"]);
         assert!(
             study["estimates"]

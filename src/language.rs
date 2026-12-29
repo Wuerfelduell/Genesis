@@ -65,6 +65,7 @@ pub fn cause(c: Cause) -> &'static str {
         Cause::Injury => "Verletzung",
         Cause::Age => "Altersgrenze",
         Cause::Frailty => "Entkräftung",
+        Cause::ExperimentalLoss => "experimentelle Entnahme",
     }
 }
 pub fn person(id: Id, seed: u64) -> String {
@@ -119,6 +120,15 @@ pub fn describe(e: &Event, seed: u64, n: usize) -> (&'static str, String, Option
             format!(
                 "{who} wurde geboren. Eltern #{}, #{}. Generation {generation}.",
                 parents[0], parents[1]
+            ),
+        ),
+        Fact::Death {
+            cause: Cause::ExperimentalLoss,
+            ..
+        } => (
+            "Eingriff",
+            format!(
+                "Der Versuchsplan entfernte {who} aus dieser Kopie der Welt. Mitgeführte Gegenstände blieben vor Ort."
             ),
         ),
         Fact::Death { cause: c, age, .. } => (

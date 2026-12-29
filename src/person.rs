@@ -75,6 +75,8 @@ pub enum Cause {
     Exhaustion,
     Age,
     Frailty,
+    /// External research protocol only, never produced by metabolism.
+    ExperimentalLoss,
 }
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Body {
