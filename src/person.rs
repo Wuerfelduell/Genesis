@@ -76,7 +76,7 @@ pub enum Cause {
     Age,
     Frailty,
 }
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Body {
     pub age_hours: u64,
     pub health: f32,

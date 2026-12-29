@@ -115,6 +115,14 @@ impl World {
                     None,
                     Fact::Death {
                         cause,
+                        skills: p
+                            .memory
+                            .skills
+                            .iter()
+                            .filter(|s| s.level >= 0.2)
+                            .map(|s| s.action)
+                            .collect(),
+                        body: p.body,
                         age: p.body.age(&self.config),
                         generation: p.generation,
                     },

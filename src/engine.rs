@@ -1,0 +1,333 @@
+//! One worker per running world. Persisted, paused worlds may leave RAM.
+use crate::{
+    config::Config,
+    observer::{Buffer, State},
+    storage::{Catalog, Store, WorldId},
+    world::Runtime,
+};
+use anyhow::{Context, Result, ensure};
+use std::{
+    collections::BTreeMap,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
+    thread,
+    time::{Duration, Instant},
+};
+pub struct Live {
+    pub state: State,
+    pub buffer: Buffer,
+    pub speed: i32,
+    pub hz: f64,
+    pub error: Option<String>,
+    pub archived: bool,
+    runtime: Runtime,
+    dirty: bool,
+    worker: bool,
+    touched: Instant,
+}
+impl Live {
+    fn new(state: State, archived: bool) -> Self {
+        Self {
+            state,
+            buffer: Buffer::default(),
+            speed: 0,
+            hz: 0.,
+            error: None,
+            archived,
+            dirty: false,
+            worker: false,
+            runtime: Runtime::default(),
+            touched: Instant::now(),
+        }
+    }
+    fn persist(&mut self, db: &Store, id: WorldId, kind: &str, label: &str) -> Result<i64> {
+        let key = db.checkpoint(id, &self.state, &mut self.buffer, kind, label)?;
+        self.dirty = false;
+        self.error = None;
+        Ok(key)
+    }
+    fn step(&mut self, db: &Store, id: WorldId) -> Result<()> {
+        self.state.step(&mut self.runtime, &mut self.buffer);
+        self.dirty = true;
+        if self
+            .state
+            .world
+            .tick
+            .is_multiple_of(self.state.world.config.autosave)
+        {
+            self.persist(db, id, "auto", "Automatisch")?;
+        }
+        Ok(())
+    }
+    fn pause(&mut self, db: &Store, id: WorldId) -> Result<()> {
+        self.speed = 0;
+        self.hz = 0.;
+        if self.dirty {
+            self.persist(db, id, "resume", "Fortsetzen")?;
+        }
+        Ok(())
+    }
+}
+type Session = Arc<Mutex<Live>>;
+#[derive(Clone)]
+pub struct Engine {
+    pub db: Store,
+    pool: Arc<Mutex<BTreeMap<WorldId, Session>>>,
+    pub closing: Arc<AtomicBool>,
+}
+fn poisoned<T>(_: std::sync::PoisonError<T>) -> anyhow::Error {
+    anyhow::anyhow!("Interne Sperre nicht verfügbar")
+}
+impl Engine {
+    pub fn new(db: Store) -> Self {
+        Self {
+            db,
+            pool: Default::default(),
+            closing: Default::default(),
+        }
+    }
+    fn attach(&self, id: WorldId) -> Result<Session> {
+        let mut pool = self.pool.lock().map_err(poisoned)?;
+        if let Some(live) = pool.get(&id) {
+            return Ok(live.clone());
+        }
+        let (state, archived) = self.db.load(id, None)?;
+        let live = Arc::new(Mutex::new(Live::new(state, archived)));
+        pool.insert(id, live.clone());
+        Ok(live)
+    }
+    pub fn access<T>(&self, id: WorldId, f: impl FnOnce(&Live) -> Result<T>) -> Result<T> {
+        let s = self.attach(id)?;
+        let mut live = s.lock().map_err(poisoned)?;
+        live.touched = Instant::now();
+        f(&live)
+    }
+    pub fn prune(&self, idle: Duration) -> Result<()> {
+        self.pool.lock().map_err(poisoned)?.retain(|_, s| {
+            if Arc::strong_count(s) > 1 {
+                return true;
+            }
+            let Ok(live) = s.try_lock() else {
+                return true;
+            };
+            live.worker || live.dirty || live.speed != 0 || live.touched.elapsed() < idle
+        });
+        Ok(())
+    }
+    pub fn catalog(&self) -> Result<Vec<Catalog>> {
+        let mut rows = self.db.catalog()?;
+        let pool = self.pool.lock().map_err(poisoned)?.clone();
+        for row in &mut rows {
+            if let Some(s) = pool.get(&row.id) {
+                let l = s.lock().map_err(poisoned)?;
+                row.summary = l.state.summary();
+                row.speed = l.speed;
+                row.hz = l.hz;
+                row.error = l.error.clone();
+                row.archived = l.archived;
+            }
+        }
+        Ok(rows)
+    }
+    pub fn create(&self, name: &str, c: Config) -> Result<WorldId> {
+        let (id, _) = self.db.create(name, c)?;
+        Ok(id)
+    }
+    pub fn branch(
+        &self,
+        id: WorldId,
+        save: Option<i64>,
+        name: &str,
+        changes: &serde_json::Value,
+    ) -> Result<WorldId> {
+        let source = self.attach(id)?;
+        let mut live = source.lock().map_err(poisoned)?;
+        if save.is_none() && live.dirty {
+            live.persist(&self.db, id, "resume", "Fortsetzen")?;
+        }
+        let (new, _) = self.db.branch(id, save, name, changes)?;
+        Ok(new)
+    }
+    pub fn save(&self, id: WorldId, label: &str) -> Result<i64> {
+        let s = self.attach(id)?;
+        let mut live = s.lock().map_err(poisoned)?;
+        ensure!(!live.archived, "Archivierte Welt bitte zuerst reaktivieren");
+        live.persist(&self.db, id, "manual", label)
+    }
+    pub fn step(&self, id: WorldId) -> Result<u64> {
+        let s = self.attach(id)?;
+        let mut live = s.lock().map_err(poisoned)?;
+        ensure!(
+            !live.archived && live.speed == 0,
+            "Einzelschritt erfordert eine pausierte, aktive Welt"
+        );
+        live.touched = Instant::now();
+        live.step(&self.db, id)?;
+        live.pause(&self.db, id)?;
+        Ok(live.state.world.tick)
+    }
+    pub fn archive(&self, id: WorldId, value: bool) -> Result<()> {
+        let s = self.attach(id)?;
+        let mut live = s.lock().map_err(poisoned)?;
+        live.pause(&self.db, id)?;
+        self.db.archive(id, value)?;
+        live.archived = value;
+        Ok(())
+    }
+    pub fn speed(&self, id: WorldId, speed: i32) -> Result<()> {
+        ensure!(
+            matches!(speed, -1 | 0 | 1 | 5 | 20 | 100),
+            "Geschwindigkeit muss −1, 0, 1, 5, 20 oder 100 sein"
+        );
+        let s = self.attach(id)?;
+        let mut live = s.lock().map_err(poisoned)?;
+        if speed == 0 {
+            return live.pause(&self.db, id);
+        }
+        ensure!(
+            !self.closing.load(Ordering::Acquire) && !live.archived,
+            "Start gerade nicht möglich"
+        );
+        live.speed = speed;
+        live.touched = Instant::now();
+        if !live.worker {
+            let engine = self.clone();
+            let channel = s.clone();
+            let spawn = thread::Builder::new()
+                .name(format!("world-{id}"))
+                .spawn(move || engine.run_worker(id, channel));
+            if spawn.is_err() {
+                live.speed = 0;
+            }
+            spawn.context("Simulations-Thread konnte nicht starten")?;
+            live.worker = true;
+        }
+        Ok(())
+    }
+    fn run_worker(self, id: WorldId, s: Session) {
+        let mut rate = Instant::now();
+        let mut ticks = 0;
+        let mut next = Instant::now();
+        let mut previous = 0;
+        loop {
+            let Ok(mut live) = s.lock() else { return };
+            let speed = live.speed;
+            if speed == 0 || self.closing.load(Ordering::Acquire) {
+                live.worker = false;
+                return;
+            }
+            if previous != speed {
+                next = Instant::now();
+                previous = speed;
+                rate = next;
+                ticks = 0;
+            }
+            if speed > 0 && next > Instant::now() {
+                let wait = next
+                    .saturating_duration_since(Instant::now())
+                    .min(Duration::from_millis(16));
+                drop(live);
+                thread::sleep(wait);
+                continue;
+            }
+            let start = Instant::now();
+            loop {
+                if let Err(e) = live.step(&self.db, id) {
+                    live.error = Some(format!("Automatisches Speichern fehlgeschlagen: {e}"));
+                    live.speed = 0;
+                    live.hz = 0.;
+                    live.worker = false;
+                    return;
+                }
+                ticks += 1;
+                if speed > 0 || start.elapsed() >= Duration::from_millis(9) {
+                    break;
+                }
+            }
+            if speed > 0 {
+                let interval = Duration::from_secs_f64(1. / speed as f64);
+                next = (next + interval).max(Instant::now());
+            }
+            if rate.elapsed() >= Duration::from_secs(1) {
+                live.hz = ticks as f64 / rate.elapsed().as_secs_f64();
+                ticks = 0;
+                rate = Instant::now();
+            }
+            drop(live);
+            if speed < 0 {
+                thread::yield_now();
+            }
+        }
+    }
+    pub fn shutdown(&self) -> Result<()> {
+        self.closing.store(true, Ordering::Release);
+        let all = self.pool.lock().map_err(poisoned)?.clone();
+        let mut errors = Vec::new();
+        for (id, s) in all {
+            match s.lock() {
+                Ok(mut live) => {
+                    if let Err(e) = live.pause(&self.db, id) {
+                        errors.push(format!("{id}: {e}"));
+                    }
+                }
+                Err(_) => errors.push(format!("Welt {id} nicht verfügbar")),
+            }
+        }
+        ensure!(
+            errors.is_empty(),
+            "Nicht gespeicherte Welten: {}",
+            errors.join(", ")
+        );
+        Ok(())
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn parallel_runs_pause_archive_evict_and_resume() {
+        let engine = Engine::new(Store::open(":memory:").unwrap());
+        let c = Config {
+            size: 48,
+            population: 15,
+            autosave: 20,
+            ..Config::default()
+        };
+        let a = engine.create("A", c.clone()).unwrap();
+        let b = engine.create("B", c).unwrap();
+        engine.speed(a, 100).unwrap();
+        engine.speed(b, 100).unwrap();
+        let until = Instant::now() + Duration::from_secs(5);
+        let at = |id| engine.access(id, |l| Ok(l.state.world.tick)).unwrap();
+        while at(a) < 22 || at(b) < 22 {
+            assert!(Instant::now() < until);
+            thread::sleep(Duration::from_millis(5));
+        }
+        engine.speed(a, 0).unwrap();
+        let frozen = at(a);
+        let old = at(b);
+        while at(b) <= old + 2 {
+            assert!(Instant::now() < until);
+            thread::sleep(Duration::from_millis(6));
+        }
+        assert_eq!(frozen, at(a));
+        assert!(engine.step(b).is_err());
+        assert_eq!(engine.step(a).unwrap(), frozen + 1);
+        assert!(
+            engine
+                .db
+                .list_saves(a)
+                .unwrap()
+                .iter()
+                .any(|s| s.kind == "auto")
+        );
+        engine.archive(b, true).unwrap();
+        assert!(engine.speed(b, 5).is_err());
+        engine.archive(b, false).unwrap();
+        engine.prune(Duration::ZERO).unwrap();
+        assert_eq!(at(a), frozen + 1);
+        engine.shutdown().unwrap();
+    }
+}

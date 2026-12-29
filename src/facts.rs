@@ -38,6 +38,8 @@ pub enum Fact {
     },
     Death {
         cause: Cause,
+        skills: Vec<Action>,
+        body: crate::person::Body,
         age: f32,
         generation: u32,
     },

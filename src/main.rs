@@ -10,10 +10,19 @@ use std::path::PathBuf;
 #[command(version, about = "GENESIS – The Emergence Project")]
 struct Cli {
     #[command(subcommand)]
-    command: Command,
+    command: Option<Command>,
 }
 #[derive(Subcommand)]
 enum Command {
+    /// Lokales Observatorium im Browser bereitstellen
+    Serve {
+        #[arg(long, default_value = "data/genesis.sqlite")]
+        db: PathBuf,
+        #[arg(long, default_value_t = 8731)]
+        port: u16,
+        #[arg(long)]
+        no_open: bool,
+    },
     /// Einen reproduzierbaren Lauf ohne Oberfläche starten
     Run {
         #[arg(long, default_value_t = 42)]
@@ -51,7 +60,12 @@ enum Command {
     },
 }
 fn main() -> Result<()> {
-    match Cli::parse().command {
+    match Cli::parse().command.unwrap_or_else(|| Command::Serve {
+        db: "data/genesis.sqlite".into(),
+        port: 8731,
+        no_open: false,
+    }) {
+        Command::Serve { db, port, no_open } => genesis::server::serve(&db, port, !no_open)?,
         Command::Run {
             seed,
             size,
