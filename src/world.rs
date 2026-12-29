@@ -21,6 +21,7 @@ pub struct World {
     pub map: Terrain,
     pub people: Vec<Person>,
     pub next_id: Id,
+    pub next_item: u64,
     pub births: u64,
     pub deaths: BTreeMap<Cause, u64>,
     pub extinct_at: Option<u64>,
@@ -63,6 +64,7 @@ impl World {
             map,
             people,
             next_id,
+            next_item: 1,
             births: 0,
             deaths: BTreeMap::new(),
             extinct_at: if next_id == 1 { Some(0) } else { None },
@@ -127,6 +129,7 @@ impl World {
                     .map(|s| s.action)
                     .collect();
                 p.memory.decay(ability, self.tick);
+                p.social.fade(self.tick, ability);
                 for action in before {
                     if p.memory.skill(action).is_none_or(|s| s.level < 0.2) {
                         rt.trace.record(
@@ -207,13 +210,62 @@ impl World {
             rt.intents.swap(i, other);
         }
         for (i, mut d, step) in rt.intents.drain(..) {
+            if self.people[i].body.health <= 0. {
+                continue;
+            }
+            let a = d.choice.action;
+            let social = if !d.choice.movement()
+                && let Some(id) = d.choice.with
+            {
+                let start = rt.measure.then(Instant::now);
+                let before = rt.trace.events.len();
+                let reward =
+                    if let Some((actor, other)) = crate::social::pair(&mut self.people, i, id) {
+                        let mut encounter = crate::social::Encounter {
+                            map: &mut self.map,
+                            config: &self.config,
+                            tick: self.tick,
+                            trace: &mut rt.trace,
+                            next_item: &mut self.next_item,
+                        };
+                        encounter.act(actor, other, a)
+                    } else {
+                        -0.18
+                    };
+                if let Some(start) = start {
+                    rt.timing.social += start.elapsed();
+                    rt.timing.social_count += 1;
+                }
+                let done = rt.trace.events.len() > before
+                    && !matches!(
+                        rt.trace.events.last().map(|e| &e.fact),
+                        Some(Fact::Interaction {
+                            action: Action::Take,
+                            received: None,
+                            ..
+                        })
+                    );
+                Some((reward, done))
+            } else {
+                None
+            };
             let p = &mut self.people[i];
             let from = p.position;
-            let a = d.choice.action;
             let mut amount = 0;
             let mut cost = 0.015;
             let mut duration = 1;
             let reward = match a {
+                _ if social.is_some() => {
+                    cost = if matches!(
+                        a,
+                        Action::Cooperate | Action::Defend | Action::Take | Action::Attack
+                    ) {
+                        0.058
+                    } else {
+                        0.019
+                    };
+                    social.unwrap().0
+                }
                 _ if d.choice.movement() => {
                     cost = 0.035;
                     if let Some(q) = step
@@ -222,6 +274,15 @@ impl World {
                         p.heading = decision::heading(p.position, q, self.config.size);
                         p.previous = p.position;
                         p.position = q;
+                        if a == Action::Follow
+                            && d.choice.at.is_some_and(|target| {
+                                crate::terrain::distance(q, target, self.map.n)
+                                    < crate::terrain::distance(from, target, self.map.n)
+                            })
+                        {
+                            rt.trace
+                                .record(self.tick, q, p.id, d.choice.with, Fact::Followed);
+                        }
                         let terrain = if self.map.tiles[q].height > 178 {
                             0.5
                         } else {
@@ -260,16 +321,26 @@ impl World {
                     let tile = &mut self.map.tiles[p.position];
                     cost = 0.034;
                     if tile.food >= 8 {
-                        amount = tile.harvest(32);
-                        p.provisions.push(amount);
-                        amount as f32 / 64.
+                        let item = crate::material::Item::raw(
+                            &mut self.next_item,
+                            crate::material::Material::Plant,
+                            tile.food.min(32),
+                        );
+                        if p.can_carry(&item) {
+                            amount = tile.harvest(32);
+                            p.inventory.push(item);
+                            amount as f32 / 64.
+                        } else {
+                            -0.15
+                        }
                     } else {
                         -0.35
                     }
                 }
                 Action::Eat => {
-                    if let Some(food) = p.provisions.pop() {
-                        let gain = p.body.hunger.min(food as f32 / 64.);
+                    if let Some(index) = p.food_index() {
+                        let food = p.inventory.remove(index);
+                        let gain = p.body.hunger.min(food.nutrition);
                         p.body.hunger -= gain;
                         gain
                     } else {
@@ -279,9 +350,9 @@ impl World {
                 _ => -0.2,
             };
             p.body.spend(cost, &p.genome);
-            p.next_tick = self.tick + duration;
+            p.next_tick = p.next_tick.max(self.tick + duration);
             p.action = a;
-            d.success = reward >= 0.;
+            d.success = social.map_or(reward >= 0., |s| s.1);
             d.reward = reward - cost;
             p.memory.experience(&d, p.position, &p.genome, &self.config);
             rt.trace.actions.push(Activity {

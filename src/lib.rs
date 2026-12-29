@@ -2,9 +2,11 @@
 pub mod config;
 pub mod decision;
 pub mod facts;
+pub mod material;
 pub mod memory;
 pub mod person;
 pub mod rng;
 pub mod sense;
+pub mod social;
 pub mod terrain;
 pub mod world;

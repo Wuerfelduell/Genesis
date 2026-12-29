@@ -207,7 +207,8 @@ pub struct Person {
     pub previous: Cell,
     pub heading: usize,
     pub memory: crate::memory::Memory,
-    pub provisions: Vec<u8>,
+    pub inventory: Vec<crate::material::Item>,
+    pub social: crate::social::Social,
     pub decisions: std::collections::VecDeque<crate::decision::Decision>,
     pub genome: Genome,
     pub body: Body,
@@ -218,9 +219,6 @@ pub struct Person {
     pub generation: u32,
 }
 impl Person {
-    pub fn food(&self) -> usize {
-        self.provisions.len()
-    }
     pub fn founder(id: Id, position: Cell, c: &Config) -> Self {
         let mut rng = Rng(mix(c.seed ^ id.wrapping_mul(0x81941519)));
         Self {
@@ -231,7 +229,8 @@ impl Person {
             previous: position,
             heading: rng.index(8),
             memory: Default::default(),
-            provisions: Vec::new(),
+            inventory: Vec::new(),
+            social: Default::default(),
             decisions: Default::default(),
             genome: Genome::founder(c, &mut rng),
             body: Body::founder(c, &mut rng),

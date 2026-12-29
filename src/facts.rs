@@ -7,6 +7,17 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub enum Fact {
+    Message {
+        content: crate::social::Content,
+        accepted: bool,
+    },
+    Interaction {
+        action: Action,
+        sent: Option<crate::material::Stamp>,
+        received: Option<crate::material::Stamp>,
+        amount: f32,
+    },
+    Followed,
     Learned {
         action: Action,
         communicated: bool,

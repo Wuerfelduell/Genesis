@@ -16,7 +16,7 @@ pub enum Resource {
     Stone,
     Danger,
 }
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Place {
     pub cell: Cell,
     pub resource: Resource,
