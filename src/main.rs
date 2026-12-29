@@ -14,6 +14,29 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Command {
+    /// Hardwaremessung, je Probe in einem eigenen Prozess
+    Bench {
+        #[arg(long, default_value = "100,500,1000,5000,10000", value_delimiter = ',')]
+        populations: Vec<usize>,
+        #[arg(long, default_value_t = 42)]
+        seed: u64,
+        #[arg(long, default_value_t = 512)]
+        size: usize,
+        #[arg(long, default_value_t = 72)]
+        hours: u64,
+        #[arg(long, default_value_t = 3)]
+        repeats: usize,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    #[command(hide = true)]
+    Measure {
+        population: usize,
+        seed: u64,
+        size: usize,
+        hours: u64,
+        repetition: usize,
+    },
     /// Lokales Observatorium im Browser bereitstellen
     Serve {
         #[arg(long, default_value = "data/genesis.sqlite")]
@@ -86,6 +109,33 @@ fn main() -> Result<()> {
         port: 8731,
         no_open: false,
     }) {
+        Command::Bench {
+            populations,
+            seed,
+            size,
+            hours,
+            repeats,
+            out,
+        } => genesis::benchmark::benchmark(&populations, seed, size, hours, repeats, &out)?,
+        Command::Measure {
+            population,
+            seed,
+            size,
+            hours,
+            repetition,
+        } => {
+            let m = genesis::benchmark::measure(
+                Config {
+                    population,
+                    seed,
+                    size,
+                    ..Config::default()
+                },
+                hours,
+                repetition,
+            )?;
+            println!("{}", serde_json::to_string(&m)?);
+        }
         Command::Serve { db, port, no_open } => genesis::server::serve(&db, port, !no_open)?,
         Command::Run {
             config,

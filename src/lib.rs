@@ -25,3 +25,5 @@ pub mod server;
 
 pub mod experiment;
 pub mod statistics;
+
+pub mod benchmark;
