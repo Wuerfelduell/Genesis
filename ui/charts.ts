@@ -7,6 +7,12 @@ const datum=(v:Summary,m:Metric)=>m==="joint"||m==="trades"||m==="attacks"||m===
 export function chart(series:Series[],metric:Metric,wide=false){
  const all=series.flatMap(s=>s.data)
  if(!all.length)return '<p class="note">Noch keine Messpunkte.</p>'
+ const needsPeople=["health","thirst","hunger","knowledge"].includes(metric)
+ if(needsPeople){
+   series=series.map(s=>({...s,data:s.data.filter(d=>d.alive>0)}))
+   if(!series.some(s=>s.data.length))return '<p class="note">Kein Mittelwert ohne lebende Personen.</p>'
+ }
+ if(!wide&&all.length===1)return `<p class="chart-intro">Startwert erfasst · ${num(datum(all[0],metric),2)}<br>Der Verlauf erscheint nach dem ersten Schritt.</p>`
  const W=wide?870:330,H=wide?244:124,L=wide?54:33,B=H-24,R=W-12,T=14
  let minTick=Infinity,maxTick=0,top=1
  for(const d of all){top=Math.max(top,datum(d,metric));minTick=Math.min(minTick,d.tick);maxTick=Math.max(maxTick,d.tick)}
@@ -25,7 +31,7 @@ export function chart(series:Series[],metric:Metric,wide=false){
      <path d="${path}" stroke="${color}" stroke-width="2.1" fill="none" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${xx}" cy="${yy}" r="3" fill="${color}"/></g>`
  }).join("")
  return `<svg class="graph" role="img" aria-label="${metrics[metric]} über die Zeit in Stunden" viewBox="0 0 ${W} ${H}">
- ${body}${lines}<text x="${L}" y="${H-4}">${label(minTick)} h</text><text x="${R}" y="${H-4}" text-anchor="end">${label(maxTick)} h</text></svg>`
+ ${body}${lines}<text x="${L}" y="${H-4}">${label(minTick)} h</text>${minTick!==maxTick?`<text x="${R}" y="${H-4}" text-anchor="end">${label(maxTick)} h</text>`:""}</svg>`
 }
 export function metricSelect(current:Metric){
  return `<select id="metric" aria-label="Messreihe">${Object.entries(metrics).map(([m,title])=>`<option value="${m}" ${current===m?"selected":""}>${title}</option>`).join("")}</select>`

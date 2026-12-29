@@ -52,7 +52,8 @@ function watch(w:WorldRow){
  </header>
  <section class="workspace"><section class="map" aria-label="Weltkarte">
  <canvas id="world-map" tabindex="0" aria-label="Karte. Ziehen oder Pfeiltasten zum Bewegen, Mausrad oder Plus und Minus zum Zoomen."></canvas>
- <div class="map-info"><div id="clock" class="glass"></div><label class="layer glass">${icon("Layers",17)}<select id="layer" aria-label="Kartenansicht">${Object.entries(layers).map(([v,k])=>`<option value="${v}">${k}</option>`).join("")}</select></label></div>
+ <div class="map-info"><div id="clock" class="glass"></div><div class="layer glass">${icon("Layers",17)}<select id="layer" aria-label="Kartenansicht">${Object.entries(layers).map(([v,k])=>`<option value="${v}">${k}</option>`).join("")}</select><button class="icon quiet key-trigger" popovertarget="legend" aria-label="Kartenlegende" title="Kartenlegende">${icon("Info",16)}</button></div></div>
+ <div popover id="legend" class="map-legend glass"><button class="icon quiet" popovertarget="legend" popovertargetaction="hide" aria-label="Legende schließen">${icon("X",16)}</button><div id="legend-content"></div></div>
  <div class="zoom glass">${btn("in","Plus","Vergrößern","icon quiet")}<span id="map-zoom">1×</span>${btn("out","Minus","Verkleinern","icon quiet")}${btn("fit","Scan","Gesamtansicht","icon quiet")}</div>
  <div class="map-footer"><div class="glass"><span id="map-coords">${w.config.size} × ${w.config.size}</span><span id="layer-hint">${hints.land}</span></div>
  <button class="glass" data-act="residents">${icon("UsersRound",16)}<b id="population">${w.summary.alive}</b></button></div>
@@ -97,7 +98,7 @@ async function renderPanel(w:WorldRow,f:Frame,token:number){
  const id=w.id
  if(panel==="overview"||panel==="research"){
     if(Math.floor(historyTick/24)!==Math.floor(f.time.tick/24)||!history.length){
-        const points=await api<Summary[]>("history",{id})
+        const points=await api<Summary[]>("history",{id,entire:true,limit:500})
         if(token!==revision)return
         history=points;historyTick=f.time.tick
     }

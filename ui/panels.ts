@@ -23,7 +23,7 @@ export function overview(w:WorldRow,f:Frame,points:Summary[]){
  ${s.alive?`${heading("HeartPulse","Körperzustand",'<small>Mittelwerte</small>')}
  ${bar("Gesundheit",s.health)}${bar("Energie",s.energy,"#d1e899")}${bar("Hunger",s.hunger,"var(--gold)")}${bar("Durst",s.thirst,"#86c8f0")}
  <div class="note">${s.critical} über der Hunger- oder Durstschwelle</div>`:""}
- <div class="factgrid">${[["Network","Kontakte",s.ties],["Brain","Fähigkeiten Ø",num(s.knowledge,1)],["GitBranch","Generation",s.generation],["Activity","Handlungen",num(t.decisions)]].map(([ic,label,v])=>`<div>${icon(ic as Icon,16)}<span>${label}</span><strong>${v}</strong></div>`).join("")}</div>
+ <div class="factgrid">${[["Network","Kontakte",s.ties],["Brain","Fähigkeiten Ø",s.alive?num(s.knowledge,1):"–"],["GitBranch","Generation",s.alive?s.generation:"–"],["Activity","Handlungen",num(t.decisions)]].map(([ic,label,v])=>`<div>${icon(ic as Icon,16)}<span>${label}</span><strong>${v}</strong></div>`).join("")}</div>
  ${btn("residents","UsersRound","Bewohner ansehen","secondary full")}
  ${accordion("params","Modellparameter",parameters(w))}
  <div class="note caption">${icon("Eye",15)} Beobachtermodus · Keine Steuerung der Personen</div>`
@@ -101,7 +101,7 @@ function ranking(data:Values,labels:Record<string,string>){
 export function analysisPanel(f:Frame,a:Analysis,points:Summary[],metric:Metric){
  const findings=Object.values(a.findings),t=f.summary.totals
  return `${heading("FlaskConical","Forschung",`<small>${esc(a.analysis)}</small>`)}
- <div class="summarybox">${metricSelect(metric)}${chart([{label:"Verlauf",data:points}],metric)}</div>
+ <div class="summarybox">${metricSelect(metric)}${chart([{label:"Verlauf",data:points}],metric)}<div class="note">Modellstunden · bis zu 500 Tageswerte und aktueller Stand. Mittelwerte nur bei lebender Bevölkerung.</div></div>
  <div class="row exports">${btn("csv","Download","Personen-CSV","secondary")}${btn("json","Download","Bericht-JSON","secondary")}</div>
  ${heading("Network","Muster",`<small>${findings.length} Schwellen erreicht</small>`)}
  ${findings.map(v=>`<div class="record finding"><small>Stunde ${v.tick}</small><h4>${esc(v.rule)}</h4><p>${esc(v.evidence)}</p><p class="caution">${esc(v.limit)}</p></div>`).join("")||none("Bisher hat kein beobachtetes Muster die festgelegten Schwellen erreicht.")}

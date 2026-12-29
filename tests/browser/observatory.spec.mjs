@@ -82,7 +82,10 @@ test("Karte, Einzelschritt, Kamera, Chronik und Export",async({page})=>{
  await expect.poll(async()=> (await api("frame",{id})).time.tick).toBeGreaterThan(97);
  await page.click(key("toggle"));await expect(page.locator("#hz")).toHaveText("Pausiert");
  for(const name of ["density","food","water","migration","usage","ties","conflicts","trust","knowledge","mortality","land"]){
-    await page.selectOption("#layer",name);await expect(page.locator("#layer")).toHaveValue(name)
+    await page.selectOption("#layer",name);await expect(page.locator("#layer")).toHaveValue(name);
+    await page.click(".key-trigger");
+    await expect(page.locator("#legend h3")).toHaveText(await page.locator("#layer option:checked").innerText());
+    await page.keyboard.press("Escape");
  }
  await page.click(key("in"));await expect(page.locator("#map-zoom")).toHaveText("1,5×");await page.click(key("fit"));
  const f=await api("frame",{id});const b=await page.locator("#world-map").boundingBox(),scale=Math.min(b.width,b.height)/96;

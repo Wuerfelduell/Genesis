@@ -3,7 +3,7 @@ export const palette = ["#174054","#3a98aa","#61c0c6","#d9c18c","#96ae68","#3978
 export type Pixel = [number,number,number]
 const ramp:Pixel[] = palette.map(c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)])
 const clamp=(x:number)=>Math.max(0,Math.min(1,x))
-function hash(i:number){
+export function hash(i:number){
  i ^= i >>> 17; i=Math.imul(i,0xed5ad4bb); i^=i>>>11; i=Math.imul(i,0xac4c1b51); i^=i>>>15
  return (i>>>0)/4294967296
 }

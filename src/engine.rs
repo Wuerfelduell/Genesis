@@ -105,13 +105,25 @@ impl Engine {
         f(&live)
     }
     /// Compare archived or inactive histories without allocating their terrain and population.
-    pub fn history(&self, id: WorldId, limit: usize) -> Result<Vec<crate::observer::Summary>> {
+    pub fn history(
+        &self,
+        id: WorldId,
+        limit: usize,
+        entire: bool,
+    ) -> Result<Vec<crate::observer::Summary>> {
+        let read = |b: &Buffer| {
+            if entire {
+                self.db.timeline(id, b, limit)
+            } else {
+                self.db.points(id, b, limit)
+            }
+        };
         let session = self.pool.lock().map_err(poisoned)?.get(&id).cloned();
         if let Some(s) = session {
             let live = s.lock().map_err(poisoned)?;
-            self.db.points(id, &live.buffer, limit)
+            read(&live.buffer)
         } else {
-            self.db.points(id, &Buffer::default(), limit)
+            read(&Buffer::default())
         }
     }
     pub fn prune(&self, idle: Duration) -> Result<()> {
@@ -314,7 +326,7 @@ mod tests {
                     },
                 )
                 .unwrap();
-            assert_eq!(engine.history(id, 20).unwrap().len(), 1);
+            assert_eq!(engine.history(id, 20, true).unwrap().len(), 1);
         }
         assert!(engine.pool.lock().unwrap().is_empty());
     }

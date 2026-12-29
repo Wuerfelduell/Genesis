@@ -1,8 +1,35 @@
+import {paintDetails} from "./details"
 import {Camera,terrain,biomes} from "./terrain"
-import {actions,coord,num,byId,hints,raster} from "./model"
+import {actions,coord,num,byId,hints,raster,layers} from "./model"
 import type {WorldRow,Dot,Frame} from "./model"
 
-const colors:Record<string,string>={Drink:"#80dcff",TravelWater:"#80dcff",Harvest:"#e0f497",Eat:"#e0f497",TravelFood:"#e0f497",Rest:"#c2baf4",Attack:"#ff8e7c",Take:"#ff8e7c",Defend:"#ff8e7c",Care:"#ffacde",Cooperate:"#82ffdb",Share:"#82ffdb",Give:"#82ffdb",Exchange:"#82ffdb",Inform:"#82ffdb",Gather:"#fbc484",Use:"#fbc484"}
+const activityGroups:[string,string,string[]][]=[
+ ["#fff3d4","Beobachten & bewegen",["Observe","Explore","Approach","Follow","Avoid"]],
+ ["#80dcff","Wasser",["Drink","TravelWater"]],
+ ["#e0f497","Nahrung",["Harvest","Eat","TravelFood"]],
+ ["#c2baf4","Ruhen",["Rest"]],
+ ["#fbc484","Material & Werkzeuge",["Gather","Drop","Split","Join","Stack","Heat","Shape","Work","Use"]],
+ ["#82ffdb","Kontakt & gemeinsame Ernte",["Cooperate","Share","Give","Exchange","Inform","Ask","Help","Offer","Refuse","Warn"]],
+ ["#ffacde","Betreuung & Fortpflanzung",["Care","Reproduce"]],
+ ["#ff8e7c","Konflikt",["Attack","Take","Threaten","Defend"]]
+]
+const colors:Record<string,string>=Object.fromEntries(activityGroups.flatMap(([color,,list])=>list.map(key=>[key,color])))
+const swatch=(c:string,label:string)=>`<span><i style="background:${c}"></i>${label}</span>`
+function legend(v:string,data:number[][]|null){
+ const intro=`<h3>${layers[v]}</h3><p>${hints[v]}</p>`
+ if(v==="land")return intro+`<div class="key-list">${activityGroups.map(([c,l])=>swatch(c,l)).join("")}</div>
+ <p>Rot überlagert die Tätigkeitsfarbe bei Gesundheit unter 30 %. Kleinere Symbole markieren Kinder unter fünf Jahren.</p>
+ <p>Im Nahbereich stehen Beeren, Bäume und Steine für Stichproben der Vorräte. Ein Klick aufs Feld zeigt die genauen Werte.</p>`
+ if(v==="ties"||v==="trust")return intro+`<div class="key-list">${v==="ties"?swatch("#a0d8ff","Kontakt"):[swatch("#6eeabe","Positiv"),swatch("#ff8b79","Negativ"),swatch("#9ea4a0","Neutral")].join("")}</div>
+ <p>Linien beginnen bei der Person, die sich an den Kontakt erinnert. Pfeile zeigen bei ausreichendem Abstand zur anderen Person. Breite und Richtung können sich unterscheiden.</p><p>${num(data?.length??0)} gespeicherte Beziehungen zwischen Lebenden. Bei gleichem Ort können sich Linien überlagern.</p>`
+ if(v==="water")return intro+`<div class="key-list">${swatch("#45dff9","Trinkbares Wasser")}</div><p>Trinken ist vom direkt angrenzenden Land aus möglich, auch diagonal. Meerwasser zählt nicht.</p>`
+ const red=["conflicts","mortality"].includes(v)
+ const range=v==="food"?"#223842,#ecca61":red?"#ad8d3c,#ff4a42":"#319a9f,#ffe561"
+ let max=0;for(const [,value] of data??[])max=Math.max(value,max)
+ if(!max&&v!=="food")return intro+"<p>Noch kein positiver Messwert in dieser Ansicht.</p>"
+ return intro+`<div class="key-ramp" style="background:linear-gradient(90deg,${range})"></div><div class="row"><small>0</small><small>${v==="food"?"≥ 140 Rastereinheiten":num(max)}</small></div>
+ <p>${v==="food"?"Lineare Färbung des Pflanzenvorrats. Die Ansicht zeigt die letzte Geländeaufnahme.":"Logarithmische Skala relativ zum aktuellen Höchstwert. Bei kleinem Zoom können mehrere Felder überlappen."}</p>`
+}
 function circle(g:CanvasRenderingContext2D,x:number,y:number,r:number,fill:string,stroke="",width=1){
  g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=fill;g.fill()
  if(stroke){g.strokeStyle=stroke;g.lineWidth=width;g.stroke()}
@@ -21,6 +48,8 @@ export class WorldMap{
  observer:ResizeObserver
  frame:Frame|null=null
  private surface:HTMLCanvasElement|null=null
+ private detailCanvas=document.createElement("canvas")
+ private detailKey=""
  private raw:Uint8Array|null=null
  private positions=new Map<number,[number,number]>()
  private old=new Map<number,number>()
@@ -66,6 +95,7 @@ export class WorldMap{
  }
  private paint(){
     if(!this.raw)return
+    this.detailKey=""
     this.surface=terrain(this.raw,this.n,this.frame?.time.seasonal||0,this.w.config.climate,this.layer)
     this.draw()
  }
@@ -78,6 +108,7 @@ export class WorldMap{
         this.lastTime=t
     }
     this.frame=f
+    const key=byId("legend-content");if(key)key.innerHTML=legend(this.layer,f.layer)
     if(this.follow||this.focusOnLoad){
        const target=f.people.find(p=>p[0]===this.selection)
        if(target){this.center(target[1],this.focusOnLoad);this.focusOnLoad=false}
@@ -108,39 +139,22 @@ export class WorldMap{
  }
  center(cell:number,zoom=true){
    this.camera.cx=cell%this.n+.5;this.camera.cy=Math.floor(cell/this.n)+.5
-   if(zoom)this.camera.scale=Math.max(this.camera.scale,Math.min(24,this.camera.fit*10))
+   if(zoom)this.camera.scale=Math.max(this.camera.scale,Math.max(17,Math.min(24,this.camera.fit*12)))
    this.draw()
  }
  private details(g:CanvasRenderingContext2D){
    const c=this.camera,n=this.n,s=c.scale,raw=this.raw!
    if(s<8||this.layer!=="land")return
-   const x0=Math.max(0,Math.floor(c.px(0))),x1=Math.min(n,Math.ceil(c.px(c.width)))
-   const y0=Math.max(0,Math.floor(c.py(0))),y1=Math.min(n,Math.ceil(c.py(c.height)))
-   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
-     const i=(y*n+x)*8,b=raw[i],food=raw[i+5],wood=raw[i+6],stone=raw[i+7]
-     const jitter=((i*11939)%101)/101
-     const u=c.sx(x+.35+jitter*.3),v=c.sy(y+.56)
-     if(b<=2){
-       if(jitter<.26){
-        g.fillStyle="#cefcf633";g.fillRect(u-s*.25,v,s*.46,1)
-        if(s>18)g.fillRect(u-s*.08,v+3,s*.2,1)
-       }
-     }else if(wood>=75){
-       const h=s*(.38+.35*jitter)
-       g.fillStyle="#173a3550";g.beginPath();g.ellipse(u+h*.15,v+h*.31,h*.6,h*.24,0,0,Math.PI*2);g.fill()
-       g.fillStyle="#574f36";g.fillRect(u-h*.08,v,h*.16,h*.43)
-       poly(g,[u,v-h*.64,u+h*.45,v+h*.25,u-h*.42,v+h*.25],"#224f40")
-       poly(g,[u,v-h*.75,u,v+h*.07,u-h*.38,v+h*.07],"#629260")
-       poly(g,[u,v-h*.75,u+h*.34,v+h*.07,u,v+h*.07],"#32644c")
-     }else if(stone>=25){
-       poly(g,[u-s*.36,v+s*.18,u-s*.16,v-s*.21,u+s*.07,v-s*.04,u+s*.2,v-s*.17,u+s*.36,v+s*.18],"#5f655e")
-       poly(g,[u-s*.34,v+s*.12,u-s*.16,v-s*.21,u,v],"#ddd3b1")
-     }
-     if(s>=13&&food>30){
-        circle(g,u-s*.26,v+s*.24,Math.min(s*.095,3),"#efc85e","#786631",.8)
-        if(food>72)circle(g,u-s*.18,v+s*.18,Math.min(s*.08,2.4),"#ffda78","#786631",.7)
-     }
+   const key=[c.width,c.height,c.dpr,c.cx,c.cy,s].join("/")
+   if(key!==this.detailKey){
+     this.detailKey=key
+     const detail=this.detailCanvas
+     detail.width=this.canvas.width;detail.height=this.canvas.height
+     const ctx=detail.getContext("2d")!
+     ctx.setTransform(c.dpr,0,0,c.dpr,0,0)
+     paintDetails(ctx,c,raw,this.frame!.time.seasonal,this.w.config.climate)
    }
+   g.drawImage(this.detailCanvas,0,0,c.width,c.height)
    for(const [p,qty,shelter] of this.frame!.ground){
       const u=c.sx(p%n+.5),v=c.sy(Math.floor(p/n)+.5)
       if(u<0||u>c.width||v<0||v>c.height)continue
@@ -223,18 +237,30 @@ export class WorldMap{
    }
    const progress=f.speed!==0?Math.min(1,(performance.now()-this.lastTime)/(f.speed===1?440:125)):1
    this.positions.clear()
-   let selected:Dot|undefined
+   let selected:Dot|undefined,hovered:Dot|undefined
+   const occupancy=new Map<number,number>(),seen=new Map<number,number>()
+   if(c.scale>10)for (const [,p] of f.people)occupancy.set(p,(occupancy.get(p)??0)+1)
    for(const d of f.people){
       const [id,pos]=d,old=this.old.get(id)??pos
-      const x=c.sx(old%n*(1-progress)+pos%n*progress+.5)
-      const y=c.sy(Math.floor(old/n)*(1-progress)+Math.floor(pos/n)*progress+.5)
+      let x=c.sx(old%n*(1-progress)+pos%n*progress+.5)
+      let y=c.sy(Math.floor(old/n)*(1-progress)+Math.floor(pos/n)*progress+.5)
       if(x< -22||y< -22||x>c.width+22||y>c.height+22)continue
+      // Fan out co-located residents for picking, keeping all anchors in their cell.
+      const total=occupancy.get(pos)??1
+      if(total>1){
+        const index=seen.get(pos)??0, angle=index*2*Math.PI/total
+        seen.set(pos,index+1)
+        const r=c.scale*(total===2?.22:.32)
+        x+=Math.cos(angle)*r;y+=Math.sin(angle)*r
+      }
       this.positions.set(id,[x,y])
-      if(id===this.selection||id===this.hover)selected=d
+      if(id===this.selection)selected=d
+      else if(id===this.hover)hovered=d
       else if(this.layer==="land"||this.layer==="ties"||this.layer==="trust")this.marker(g,d,x,y)
       else if(c.scale>5)circle(g,x,y,1.7,"#fffeee88")
    }
    if(selected){const [x,y]=this.positions.get(selected[0])!;this.marker(g,selected,x,y)}
+   if(hovered){const [x,y]=this.positions.get(hovered[0])!;this.marker(g,hovered,x,y)}
    const z=byId("map-zoom")
    if(z)z.textContent=num(c.scale/c.fit,1)+"×"
    if(progress<1&&this.old.size)this.raf=requestAnimationFrame(()=>this.draw())

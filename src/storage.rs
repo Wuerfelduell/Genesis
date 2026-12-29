@@ -419,6 +419,45 @@ impl Store {
         out.extend_from_slice(&b.points[b.points.len().saturating_sub(limit)..]);
         Ok(out)
     }
+    /// Cover the entire timeline with at most limit measured days, preserving the
+    /// first week at daily resolution for early attrition when space permits.
+    pub fn timeline(&self, id: WorldId, b: &Buffer, limit: usize) -> Result<Vec<Summary>> {
+        ensure!(limit > 0, "Mindestens ein Messpunkt erforderlich");
+        let db = self.conn()?;
+        let end: u64 = match b.points.last() {
+            Some(pt) => pt.tick,
+            None => db.query_row(
+                "SELECT tick FROM daily WHERE world=?1 ORDER BY tick DESC LIMIT 1",
+                [id],
+                |r| r.get(0),
+            )?,
+        };
+        let last = end / crate::config::HOURS;
+        if last < limit as u64 || limit == 1 {
+            drop(db);
+            return self.points(id, b, limit);
+        }
+        let mut query =
+            db.prepare_cached("SELECT summary FROM daily WHERE world=?1 AND tick=?2")?;
+        let mut out = Vec::with_capacity(limit);
+        let full = limit as u64 - 1;
+        let head = if limit >= 12 { 7 } else { 0 };
+        for i in 0..=full {
+            let day = if i < head {
+                i
+            } else {
+                head + ((i - head) as u128 * (last - head) as u128 / (full - head) as u128) as u64
+            };
+            let tick = day * crate::config::HOURS;
+            if let Ok(index) = b.points.binary_search_by_key(&tick, |p| p.tick) {
+                out.push(b.points[index].clone());
+            } else {
+                let value: String = query.query_row(params![id, tick], |r| r.get(0))?;
+                out.push(serde_json::from_str(&value)?);
+            }
+        }
+        Ok(out)
+    }
     pub fn report(
         &self,
         id: WorldId,
@@ -467,6 +506,53 @@ mod tests {
             population: 40,
             ..Config::default()
         }
+    }
+    #[test]
+    fn full_timeline_preserves_early_days_and_unflushed_points() -> Result<()> {
+        let store = Store::open(":memory:")?;
+        let (id, mut state) = store.create(
+            "Verlauf",
+            Config {
+                size: 32,
+                population: 0,
+                ..small()
+            },
+        )?;
+        let mut b = Buffer::default();
+        let mut rt = Runtime::default();
+        for hour in 1..=2401 {
+            state.step(&mut rt, &mut b);
+            if hour == 1700 {
+                store.checkpoint(id, &state, &mut b, "manual", "Mitte")?;
+            }
+        }
+        let ticks = |n| {
+            store
+                .timeline(id, &b, n)
+                .unwrap()
+                .into_iter()
+                .map(|p| p.tick)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(ticks(1), [2400]);
+        assert_eq!(ticks(2), [0, 2400]);
+        assert_eq!(
+            ticks(12),
+            [0, 24, 48, 72, 96, 120, 144, 168, 720, 1272, 1824, 2400]
+        );
+        assert_eq!(ticks(102).len(), 101);
+        assert!(ticks(101).windows(2).all(|pair| pair[1] - pair[0] == 24));
+        let report = store.report(id, &b, &state, "day", 2400)?;
+        assert_eq!(
+            (report.from, report.to, report.incomplete),
+            (2376, 2400, false)
+        );
+        let report = store.report(id, &b, &state, "year", 2401)?;
+        assert_eq!(
+            (report.from, report.to, report.incomplete),
+            (2304, 2401, true)
+        );
+        Ok(())
     }
     #[test]
     fn sqlite_resume_and_past_branch() {

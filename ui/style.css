@@ -233,3 +233,17 @@ select option{background:#152528}
  .map-info{top:9px;left:9px;right:9px}.map-footer{bottom:8px;left:9px;right:9px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+
+.layer .key-trigger{min-width:28px;min-height:28px;width:28px;height:28px;color:var(--green)}
+.map-legend{width:min(380px,94vw);margin:auto;max-height:88dvh;overflow-y:auto;background:#102023fa;color:var(--text);padding:21px 23px;font-size:13px;border:1px solid #385755;box-shadow:0 16px 70px #0006}
+.map-legend::backdrop{background:#03101966}
+.map-legend button{position:absolute;right:9px;top:9px}
+.map-legend p{color:#c3d3d7;line-height:1.55;margin:9px 0}
+.key-list{display:grid;grid-template-columns:1fr;gap:8px;margin:17px 0 20px}
+.key-list i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:11px}
+.key-ramp{height:8px;border-radius:4px;margin:15px 0 5px}
+@media(max-width:550px){.layer .key-trigger{min-width:24px;width:24px;padding:2px}.map-info .layer{gap:1px}.layer select{max-width:31vw}}
+
+
+.chart-intro{font-size:12px;line-height:1.55;border-top:1px dashed #385252;padding-top:12px;margin:12px 0 0;color:#a8bec3}

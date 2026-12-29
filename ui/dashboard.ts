@@ -48,7 +48,7 @@ function stats(w:WorldRow){
 function card(w:WorldRow){
  const opt=`data-id="${w.id}"`
  return `<article class="card" data-world="${w.id}"><a href="#world/${w.id}" class="thumb" aria-label="${esc(w.name)} beobachten">
- <canvas class="preview" data-n="${Math.min(w.config.size,512)}" data-seed="${w.seed}" title="Startgelände · Seed ${w.seed}"></canvas>
+ <canvas class="preview" data-n="${Math.min(w.config.size,512)}" data-seed="${w.seed}" title="${w.config.size>512?"Seed-Vorschau bei 512²":"Startgelände"} · Seed ${w.seed}"></canvas>
  <span id="status-${w.id}">${status(w)}</span>
  <span class="corner">${icon("ArrowUpRight",19)}</span><div class="card-title"><h2>${esc(w.name)}</h2>
  <small>${w.parent?`${icon("GitBranch",13)} Von #${w.parent} · `:""}Seed ${w.seed} · ${w.config.size}²</small></div></a>
@@ -113,13 +113,13 @@ export async function compare(c:Catalog,metric:Metric,chosen:Set<number>){
  const list=c.worlds.filter(w=>chosen.has(w.id))
  if(!list.length){html("compare-chart","<p>Wähle mindestens eine Welt aus.</p>");html("compare-table","");return}
  const series=await Promise.all(list.map(async(w,i)=>{
-    const data=await api<Summary[]>("history",{id:w.id,limit:1000})
+    const data=await api<Summary[]>("history",{id:w.id,limit:1000,entire:true})
     if((data.at(-1)?.tick??-1)<w.summary.tick)data.push(w.summary)
     return {data,color:palette[i%palette.length],label:w.name}
  }))
  if(!graph.isConnected)return
  graph.innerHTML=chart(series,metric,true)+`<div class="chart-labels">${series.map(s=>`<span style="--key:${s.color}">${esc(s.label)}</span>`).join("")}</div>
- <p class="note">Zeit seit dem Start in Modellstunden. Gezeigt werden bis zu 1.000 Tageswerte je Welt und der letzte Messwert.</p>`
+ <p class="note">Zeit seit dem Start in Modellstunden. Gesamtverlauf mit bis zu 1.000 Tageswerten je Welt und dem letzten Messwert. Bei langen Reihen bleiben die ersten sieben Tage vollständig. Dazwischen können Spitzen fehlen. Mittelwerte enden mit dem letzten Messpunkt mit Lebenden.</p>`
  const rows:[string,(w:WorldRow)=>string|number][]=[
   ["Seed",w=>w.seed],["Felder",w=>w.config.size+"²"],["Ressourcen",w=>num(w.config.resources,2)],["Temperatur",w=>num(w.config.climate,1)+" °C Δ"],["Regen",w=>num(w.config.rainfall,2)],["Kommunikation",w=>w.config.communication?"An":"Aus"],["Gedächtnis",w=>num(w.config.memory,2)],["Lernen",w=>num(w.config.learning,2)],["Vererbung",w=>pct(w.config.inheritance)],["Sicht / Gehör",w=>w.config.vision+" / "+w.config.hearing],["Planung",w=>w.config.planning+" h"],["Simuliert",w=>num(w.summary.tick)+" h"],["Start",w=>w.config.population],["Lebend",w=>w.summary.alive],["Geburten",w=>w.summary.totals.births],["Todesfälle",w=>w.summary.totals.deaths],["Gesundheit",w=>w.summary.alive?pct(w.summary.health):"–"],["Tausch",w=>w.summary.totals.trades],["Kooperationen",w=>w.summary.totals.joint],["Angriffe",w=>w.summary.totals.attacks],["Lernimpulse",w=>w.summary.totals.learned]]
  html("compare-table",`<table><thead><tr><th>Messgröße</th>${list.map(w=>`<th><a href="#world/${w.id}">${esc(w.name)} ↗</a></th>`).join("")}</tr></thead><tbody>${rows.map(([label,read])=>`<tr><th>${label}</th>${list.map(w=>`<td>${read(w)}</td>`).join("")}</tr>`).join("")}</tbody></table>`)
