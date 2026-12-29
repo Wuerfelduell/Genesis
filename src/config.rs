@@ -44,6 +44,7 @@ pub struct Config {
     pub seed: u64,
     pub size: usize,
     pub population: usize,
+    pub shore_bias: f32,
     pub resources: f32,
     pub climate: f32,
     pub rainfall: f32,
@@ -65,6 +66,7 @@ impl Default for Config {
             seed: 42,
             size: 512,
             population: 100,
+            shore_bias: 0.8,
             resources: 1.,
             climate: 0.,
             rainfall: 1.,
@@ -96,6 +98,7 @@ impl Config {
             "Zu viele Bewohner für die gewählte Fläche (maximal zwei pro Rasterfeld im Startmittel)"
         );
         for (name, value, min, max) in [
+            ("Ufernähe", self.shore_bias, 0., 1.),
             ("Ressourcen", self.resources, 0., 4.),
             ("Temperaturverschiebung", self.climate, -45., 45.),
             ("Niederschlag", self.rainfall, 0., 4.),

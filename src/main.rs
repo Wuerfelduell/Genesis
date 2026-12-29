@@ -14,6 +14,17 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Command {
+    /// Eine subjektive Wahrnehmung vor dem ersten Schritt exportieren
+    Probe {
+        #[arg(long, default_value_t = 42)]
+        seed: u64,
+        #[arg(long, default_value_t = 1)]
+        id: u64,
+        #[arg(long, default_value_t = 512)]
+        size: usize,
+        #[arg(long, default_value_t = 100)]
+        population: usize,
+    },
     /// Eine interaktive, vollständig lokale Geländekarte als HTML exportieren
     Atlas {
         #[arg(long, default_value_t = 42)]
@@ -28,6 +39,39 @@ enum Command {
 }
 fn main() -> Result<()> {
     match Cli::parse().command {
+        Command::Probe {
+            seed,
+            id,
+            size,
+            population,
+        } => {
+            use genesis::{
+                person::founders,
+                sense::{Spatial, View},
+            };
+            let c = Config {
+                seed,
+                size,
+                population,
+                ..Config::default()
+            }
+            .normalized()?;
+            let map = Terrain::generate(&c);
+            let people = founders(&c, &map);
+            let p = people
+                .iter()
+                .find(|p| p.id == id)
+                .ok_or_else(|| anyhow::anyhow!("Unbekannte Person"))?;
+            let mut s = Spatial::default();
+            s.rebuild(&people, &c);
+            let mut view = View::default();
+            let mut rng = p.rng;
+            view.sense(p, &map, &s, &Calendar::at(0, &c), &c, &mut rng);
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({"person":p,"view":view}))?
+            );
+        }
         Command::Atlas {
             seed,
             size,
