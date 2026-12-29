@@ -1,0 +1,124 @@
+{
+  "format": "genesis-replay-1",
+  "name": "Prometheus",
+  "initial": {
+    "arithmetic": "portable",
+    "seed": "20261229",
+    "size": 512,
+    "population": 100,
+    "shore_bias": 0.8,
+    "resources": 1,
+    "climate": 0,
+    "rainfall": 1,
+    "memory": 1,
+    "communication": true,
+    "learning": 1,
+    "inheritance": 0.75,
+    "mutation": 0.06,
+    "vision": 14,
+    "hearing": 6,
+    "planning": 12,
+    "days_per_year": 48,
+    "autosave": 168,
+    "ranges": {
+      "age": [
+        16,
+        40
+      ],
+      "aggression": [
+        0.02,
+        0.9
+      ],
+      "autonomy": [
+        0.05,
+        0.95
+      ],
+      "curiosity": [
+        0.05,
+        0.95
+      ],
+      "empathy": [
+        0.05,
+        0.95
+      ],
+      "endurance": [
+        0.3,
+        1
+      ],
+      "energy": [
+        0.65,
+        1
+      ],
+      "health": [
+        0.84,
+        1
+      ],
+      "hunger": [
+        0.08,
+        0.42
+      ],
+      "impulse": [
+        0.05,
+        0.95
+      ],
+      "injury": [
+        0,
+        0
+      ],
+      "learning": [
+        0.15,
+        1
+      ],
+      "lifespan": [
+        52,
+        87
+      ],
+      "loss": [
+        0.05,
+        0.95
+      ],
+      "memory": [
+        0.15,
+        1
+      ],
+      "patience": [
+        0.05,
+        0.95
+      ],
+      "risk": [
+        0.05,
+        0.95
+      ],
+      "speed": [
+        0.75,
+        1.25
+      ],
+      "strength": [
+        0.3,
+        1
+      ],
+      "temperature": [
+        36.5,
+        37.3
+      ],
+      "thirst": [
+        0.05,
+        0.35
+      ],
+      "trust": [
+        0.05,
+        0.95
+      ],
+      "uncertainty": [
+        0.05,
+        0.95
+      ]
+    }
+  },
+  "forks": [],
+  "marks": [],
+  "events": 2614,
+  "hash": "bae06be2d70470e037c56339cca250bc63a706f350d1c4716573670b8d8debbd",
+  "model": "genesis-0.1.1",
+  "tick": 1152
+}
