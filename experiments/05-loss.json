@@ -1,0 +1,11 @@
+{
+  "title": "E05 · Empfindlichkeit gegenüber dem Verlust einer geübten Person",
+  "base": { "arithmetic": "portable", "size": 512, "population": 100 },
+  "seeds": [
+    510001, 510002, 510003, 510004, 510005, 510006, 510007, 510008,
+    510009, 510010, 510011, 510012, 510013, 510014, 510015, 510016
+  ],
+  "selection_seed": 185042,
+  "after": 1152,
+  "hours": 5760
+}
