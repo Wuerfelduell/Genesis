@@ -11,7 +11,6 @@ import {
   hints,
   esc,
   num,
-  qs,
   time,
   seasons,
   download,
@@ -510,25 +509,30 @@ async function act(button: HTMLElement) {
     else await scan()
     return
   }
-  if (!map || !frame) return
+  // A saved world is visible before a worker finishes decompressing it.
+  // Its navigation and camera must already respond to the first tap.
+  if (!map) return
   const camera = map.camera
   switch (a) {
     case "panel":
       byId("watch").classList.toggle("hidden-panel")
-      break
+      return
     case "in":
     case "out":
       camera.zoom(a === "in" ? 1.5 : 1 / 1.5)
-      break
+      return
     case "fit":
       map.follow = false
       camera.reset()
       await refresh()
-      break
+      return
     case "overview":
     case "residents":
       setPanel(a)
-      break
+      return
+  }
+  if (!frame) return
+  switch (a) {
     case "more-people":
       limit += 75
       html("resident-list", residentRows(frame.people, filter, limit))
@@ -681,7 +685,7 @@ window.addEventListener("keydown", (e) => {
     return
   if (!guest && e.key === " ") {
     e.preventDefault()
-    qs<HTMLButtonElement>('[data-act="toggle"]').click()
+    document.querySelector<HTMLButtonElement>('[data-act="toggle"]')?.click()
   }
   if (e.key === "Escape") setPanel("overview")
 })

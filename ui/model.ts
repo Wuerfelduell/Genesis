@@ -396,6 +396,7 @@ export const causes: Record<string, string> = {
   Exhaustion: "Erschöpfung",
   Age: "Altersgrenze",
   Frailty: "Entkräftung",
+  ExperimentalLoss: "Experimentelle Entnahme",
 }
 export const seasons = ["Frühling", "Sommer", "Herbst", "Winter"]
 export const layers: Record<string, string> = {

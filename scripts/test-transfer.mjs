@@ -125,6 +125,29 @@ try {
   assert.equal(worlds.filter((w) => !w.archived).length, 3)
   assert.equal(worlds[0].archived, true)
   assert.equal((await request("fingerprint", { id: 2 })).hash, file.hash)
+  // Optionally check a trusted, external replay against a real browser round trip.
+  if (process.argv[2]) {
+    const external = JSON.parse(await readFile(process.argv[2], "utf8"))
+    await mobile.goto(base)
+    const expectedID = 4 + external.forks.length
+    await loadFile(mobile, external, expectedID)
+    await mobile.click(".utilities [data-act=panel]")
+    await mobile.click("[data-panel=saves]")
+    const checked = await exportFile(mobile)
+    for (const key of ["hash", "model", "tick", "events", "forks", "marks"])
+      assert.deepEqual(checked[key], external[key], key)
+    assert.equal(checked.initial.seed, external.initial.seed)
+    console.log(
+      "OK · geprüfter Import",
+      external.name,
+      checked.tick,
+      "h",
+      checked.events,
+      "Ereignisse",
+      await mobile.locator("#population").textContent(),
+      "lebend",
+    )
+  }
   assert.deepEqual(errors, [])
   console.log(
     "OK · PC → Browser → PC mit 64-Bit-Seed, zwei Eingriffen, Momentaufnahme und Ablehnung einer falschen Prüfsumme",

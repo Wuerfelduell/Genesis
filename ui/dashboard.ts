@@ -166,7 +166,11 @@ export async function compare(c: Catalog, metric: Metric, chosen: Set<number>) {
     `<div class="chart-labels">${series.map((s) => `<span style="--key:${s.color}">${esc(s.label)}</span>`).join("")}</div>
  <p class="note">Zeit seit dem Start in Modellstunden. Gesamtverlauf mit bis zu 1.000 Tageswerten je Welt und dem letzten Messwert. Bei langen Reihen bleiben die ersten sieben Tage vollständig. Dazwischen können Spitzen fehlen. Mittelwerte enden mit dem letzten Messpunkt mit Lebenden.</p>`
   const rows: [string, (w: WorldRow) => string | number][] = [
+    ["Modell", (w) => (w.config.arithmetic === "portable" ? "0.1.1" : "0.1.0")],
     ["Seed", (w) => w.seed],
+    ["Abzweig", (w) => (w.parent === null ? "–" : "#" + w.parent + " · h " + num(w.fork_tick!))],
+    ["Tage pro Jahr", (w) => w.config.days_per_year],
+    ["Ufernähe am Start", (w) => pct(w.config.shore_bias)],
     ["Felder", (w) => w.config.size + "²"],
     ["Ressourcen", (w) => num(w.config.resources, 2)],
     ["Temperatur", (w) => num(w.config.climate, 1) + " °C Δ"],
@@ -175,6 +179,7 @@ export async function compare(c: Catalog, metric: Metric, chosen: Set<number>) {
     ["Gedächtnis", (w) => num(w.config.memory, 2)],
     ["Lernen", (w) => num(w.config.learning, 2)],
     ["Vererbung", (w) => pct(w.config.inheritance)],
+    ["Variation", (w) => pct(w.config.mutation)],
     ["Sicht / Gehör", (w) => w.config.vision + " / " + w.config.hearing],
     ["Planung", (w) => w.config.planning + " h"],
     ["Simuliert", (w) => num(w.summary.tick) + " h"],
@@ -187,6 +192,8 @@ export async function compare(c: Catalog, metric: Metric, chosen: Set<number>) {
     ["Kooperationen", (w) => w.summary.totals.joint],
     ["Angriffe", (w) => w.summary.totals.attacks],
     ["Lernimpulse", (w) => w.summary.totals.learned],
+    ["Vergessen", (w) => w.summary.totals.forgotten],
+    ["Verlust beim Tod", (w) => w.summary.totals.lost_at_death],
   ]
   html(
     "compare-table",

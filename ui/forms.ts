@@ -84,7 +84,7 @@ function inputs(list: Numeric[], c: Config) {
   return list
     .map(
       ([key, label, min, max, step = 1]) =>
-        `<label>${label}<input required type="number" name="${key}" min="${min}" max="${max}" step="${step}" value="${esc(c[key])}"></label>`,
+        `<label>${label}<input required type="number" name="${key}" min="${min}" max="${max}" step="${step < 1 ? "any" : step}" value="${esc(c[key])}"></label>`,
     )
     .join("")
 }
@@ -125,7 +125,7 @@ export function createDialog(c: Config, done: (id: number) => Promise<void>) {
  <details class="config"><summary>${icon("UsersRound")} Eigenschaften der Gründer</summary>
  <p class="muted small">Gleichverteilung innerhalb der Grenzen. Identische Werte setzen eine Eigenschaft fest.</p>
  <div class="range micro"><span>Merkmal</span><span>Von</span><span>Bis</span></div>${ranges(c)}</details>
- <p class="note">Die Welt startet pausiert. Alle Daten bleiben auf diesem Gerät.</p>`,
+ <p class="note">Die Welt startet pausiert. Alle Daten bleiben auf diesem Gerät. Große Karten und viele Personen erhöhen Zeit- und Speicherbedarf.</p>`,
     "Welt erstellen",
     async (d) => {
       const custom: Record<string, number[]> = {}
