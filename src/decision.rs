@@ -197,8 +197,13 @@ pub fn decide(
             .to(t.cell),
         );
     }
+    crate::memory::remembered(p, view, c, options);
     let noise = 0.07 + g.impulse * 0.20 + 0.10 * g.uncertainty;
     for o in options.iter_mut() {
+        if let Some(s) = p.memory.skill(o.action) {
+            o.learned =
+                (s.expected * 0.32 + s.level * 0.05).clamp(-0.25, 0.22) * o.need.clamp(0.25, 1.);
+        }
         o.variation = rng.range(-noise, noise);
         o.score = o.need + o.learned - o.cost * (1. + 0.5 * g.loss) + o.variation;
     }

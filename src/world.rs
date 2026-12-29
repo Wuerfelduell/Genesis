@@ -117,6 +117,28 @@ impl World {
         rt.index.rebuild(&self.people, &self.config);
         rt.intents.clear();
         for (i, p) in self.people.iter_mut().enumerate() {
+            let ability = p.genome.memory * self.config.memory;
+            if (self.tick + p.id).is_multiple_of(24) {
+                let before: Vec<_> = p
+                    .memory
+                    .skills
+                    .iter()
+                    .filter(|s| s.level >= 0.2)
+                    .map(|s| s.action)
+                    .collect();
+                p.memory.decay(ability, self.tick);
+                for action in before {
+                    if p.memory.skill(action).is_none_or(|s| s.level < 0.2) {
+                        rt.trace.record(
+                            self.tick,
+                            p.position,
+                            p.id,
+                            None,
+                            Fact::Forgotten { action },
+                        );
+                    }
+                }
+            }
             if self.tick < p.next_tick {
                 continue;
             }
@@ -128,6 +150,38 @@ impl World {
                 rt.timing.sense += start.elapsed();
             }
             let start = rt.measure.then(Instant::now);
+            p.memory
+                .perceive(&rt.view, self.tick, &p.genome, &self.config, &mut rng);
+            if ability > 0. {
+                for s in &rt.view.people {
+                    if s.demonstrated != Some(self.tick - 1)
+                        || matches!(s.action, Action::Rest | Action::Observe)
+                        || !rng.chance(0.14 + p.genome.curiosity * 0.55)
+                    {
+                        continue;
+                    }
+                    let rate = p.genome.learning
+                        * self.config.learning
+                        * if p.body.age(&self.config) < 12. {
+                            1.5
+                        } else {
+                            1.
+                        };
+                    if p.memory.witness(s.action, s.id, self.tick, rate) {
+                        rt.trace.record(
+                            self.tick,
+                            p.position,
+                            p.id,
+                            Some(s.id),
+                            Fact::Learned {
+                                action: s.action,
+                                communicated: false,
+                                level: p.memory.skill(s.action).unwrap().level,
+                            },
+                        );
+                    }
+                }
+            }
             let d = decision::decide(p, &rt.view, &cal, &self.config, &mut rng, &mut rt.options);
             if let Some(start) = start {
                 rt.timing.decision += start.elapsed();
@@ -229,6 +283,7 @@ impl World {
             p.action = a;
             d.success = reward >= 0.;
             d.reward = reward - cost;
+            p.memory.experience(&d, p.position, &p.genome, &self.config);
             rt.trace.actions.push(Activity {
                 actor: p.id,
                 from,

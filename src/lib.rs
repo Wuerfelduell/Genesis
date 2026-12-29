@@ -2,6 +2,7 @@
 pub mod config;
 pub mod decision;
 pub mod facts;
+pub mod memory;
 pub mod person;
 pub mod rng;
 pub mod sense;

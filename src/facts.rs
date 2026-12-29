@@ -7,6 +7,14 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub enum Fact {
+    Learned {
+        action: Action,
+        communicated: bool,
+        level: f32,
+    },
+    Forgotten {
+        action: Action,
+    },
     Death {
         cause: Cause,
         age: f32,
