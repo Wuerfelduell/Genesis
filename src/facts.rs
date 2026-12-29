@@ -1,0 +1,52 @@
+//! Ephemeral output. Only selected facts are retained by the external observer.
+use crate::{
+    person::{Action, Cause, Id},
+    terrain::Cell,
+};
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub enum Fact {
+    Death {
+        cause: Cause,
+        age: f32,
+        generation: u32,
+    },
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Event {
+    pub tick: u64,
+    pub cell: Cell,
+    pub actor: Id,
+    pub other: Option<Id>,
+    pub fact: Fact,
+}
+#[derive(Clone, Debug, Serialize)]
+pub struct Activity {
+    pub actor: Id,
+    pub from: Cell,
+    pub to: Cell,
+    pub action: Action,
+    pub success: bool,
+    pub amount: u8,
+}
+#[derive(Default)]
+pub struct Trace {
+    pub events: Vec<Event>,
+    pub actions: Vec<Activity>,
+}
+impl Trace {
+    pub fn clear(&mut self) {
+        self.events.clear();
+        self.actions.clear();
+    }
+    pub fn record(&mut self, tick: u64, cell: Cell, actor: Id, other: Option<Id>, fact: Fact) {
+        self.events.push(Event {
+            tick,
+            cell,
+            actor,
+            other,
+            fact,
+        });
+    }
+}

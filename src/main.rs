@@ -14,6 +14,19 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Command {
+    /// Einen reproduzierbaren Lauf ohne Oberfläche starten
+    Run {
+        #[arg(long, default_value_t = 42)]
+        seed: u64,
+        #[arg(long, default_value_t = 512)]
+        size: usize,
+        #[arg(long, default_value_t = 100)]
+        population: usize,
+        #[arg(long, default_value_t = 168)]
+        hours: u64,
+        #[arg(long)]
+        inspect: Option<u64>,
+    },
     /// Eine subjektive Wahrnehmung vor dem ersten Schritt exportieren
     Probe {
         #[arg(long, default_value_t = 42)]
@@ -39,6 +52,31 @@ enum Command {
 }
 fn main() -> Result<()> {
     match Cli::parse().command {
+        Command::Run {
+            seed,
+            size,
+            population,
+            hours,
+            inspect,
+        } => {
+            use genesis::world::{Runtime, World};
+            let mut w = World::new(Config {
+                seed,
+                size,
+                population,
+                ..Config::default()
+            })?;
+            let mut rt = Runtime::default();
+            for _ in 0..hours {
+                w.step(&mut rt);
+            }
+            println!(
+                "{}",
+                serde_json::to_string_pretty(
+                    &serde_json::json!({"state":w.digest(),"time":w.calendar(),"alive":w.people.len(),"deaths":w.deaths,"person":inspect.and_then(|id|w.person(id))})
+                )?
+            );
+        }
         Command::Probe {
             seed,
             id,
