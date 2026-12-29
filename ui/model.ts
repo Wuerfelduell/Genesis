@@ -28,7 +28,7 @@ export interface Life{id:number;born:number;parents:[number,number]|null;generat
 export interface Site{cell:number;tile:Values&{biome:string};air:number;rain:number;water:boolean;heat:Values|null;site:{loose:Item[];pile:Item|null;last_builder:number|null}|null}
 export interface Frame {
  speed:number;hz:number;error:string|null;archived:boolean;time:Clock;summary:Summary;people:Dot[];ground:[number,number,number][];
- person:Person|null;life:Life|null;site:Site|null;layer:number[][]|null;extinct_at:number|null;events:number
+ person:Person|null;person_name:string|null;children:number[];messages:string[];life:Life|null;site:Site|null;layer:number[][]|null;extinct_at:number|null;events:number
 }
 export interface Entry{seq:number;tick:number;cell:number;people:number[];kind:string;text:string;uncertainty:string|null;prior:number[];fact:unknown}
 export interface Report{from:number;to:number;incomplete:boolean;text:string;change:Values;start:number;end:number}
@@ -37,8 +37,12 @@ export interface Analysis{analysis:string;findings:Record<string,Finding>;counts
  pairs:{low:number;high:number;joint:{count:number;days:number};exchange:{count:number;days:number}}[];chain_count:number;peak:number;peak_generation:number;person_hours:number;size:number[]}
 export interface Save{id:number;tick:number;kind:string;label:string;created:string;size:number;hash:string;model:string}
 export type Params=Record<string,unknown>
+import {browserRequest} from "./browser-client"
+export const portable=document.body.classList.contains("portable")
+export const guest=document.body.classList.contains("guest")
 export async function request(op:string,args:Params={}){
- const res=await fetch("/api",{method:"POST",headers:{"Content-Type":"application/json","X-Genesis":"1"},body:JSON.stringify({op,...args})})
+ if(portable)return browserRequest(op,args)
+ const res=await fetch("/api",{method:"POST",headers:{"Content-Type":"application/json","X-Genesis":"1",...(guest?{"X-Genesis-Key":location.hash.split("/")[2]||""}:{})},body:JSON.stringify({op,...args})})
  if(!res.ok){const err=await res.json().catch(()=>({})); throw new Error(err.error||"Lokaler Dienst nicht erreichbar")}
  return res
 }

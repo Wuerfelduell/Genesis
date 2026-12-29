@@ -1,14 +1,12 @@
 use crate::{
     config::{Config, FORMAT, MODEL},
-    observer::{Buffer, Entry, Report, State, Summary, period_bounds, report},
+    observer::{Buffer, Entry, Report, State, Summary, period_bounds},
     world::World,
 };
 use anyhow::{Context, Result, bail, ensure};
-use flate2::{Compression, read::ZlibDecoder, write::ZlibEncoder};
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde::Serialize;
 use std::{
-    io::{BufReader, BufWriter, Read},
     path::Path,
     sync::{Arc, Mutex, MutexGuard},
     time::Duration,
@@ -19,6 +17,15 @@ mod verify;
 pub use verify::{Verification, verify_database};
 
 pub type WorldId = i64;
+#[derive(Default, Debug, serde::Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct EventFilter {
+    pub from: u64,
+    pub through: Option<u64>,
+    pub person: Option<crate::person::Id>,
+    pub after: u64,
+    pub ascending: bool,
+}
 #[derive(Clone)]
 pub struct Store(Arc<Mutex<Connection>>);
 #[derive(Debug, Clone, Serialize)]
@@ -48,53 +55,7 @@ pub struct Save {
     pub hash: String,
     pub model: String,
 }
-pub struct Packed {
-    pub bytes: Vec<u8>,
-    pub hash: String,
-}
-impl Packed {
-    pub fn encode(state: &State) -> Result<Self> {
-        // A terrain contains millions of scalar writes. Pass blocks, not individual bytes, to zlib.
-        let mut stream = BufWriter::with_capacity(
-            128 * 1024,
-            ZlibEncoder::new(Vec::new(), Compression::fast()),
-        );
-        bincode::serialize_into(&mut stream, state)?;
-        let zip = stream.into_inner().map_err(|e| e.into_error())?;
-        let bytes = zip.finish()?;
-        let hash = blake3::hash(&bytes).to_hex().to_string();
-        Ok(Self { bytes, hash })
-    }
-    pub fn decode(self) -> Result<State> {
-        ensure!(
-            blake3::hash(&self.bytes).to_hex().as_str() == self.hash,
-            "Prüfsumme des Spielstands stimmt nicht"
-        );
-        let mut decoder =
-            BufReader::with_capacity(128 * 1024, ZlibDecoder::new(self.bytes.as_slice()));
-        let state: State =
-            bincode::deserialize_from(&mut decoder).context("Spielstand unlesbar")?;
-        ensure!(
-            decoder.read(&mut [0u8; 1])? == 0,
-            "Zusatzdaten im Spielstand"
-        );
-        state.world.config.validate()?;
-        let n = state.world.config.size;
-        ensure!(
-            state.world.map.n == n && state.world.map.tiles.len() == n * n,
-            "Ungültiges Kartenraster"
-        );
-        Ok(state)
-    }
-}
-pub fn validate_name(name: &str) -> Result<&str> {
-    let s = name.trim();
-    ensure!(
-        !s.is_empty() && s.chars().count() <= 80 && !s.chars().any(|c| c.is_control()),
-        "Bitte 1 bis 80 druckbare Zeichen verwenden"
-    );
-    Ok(s)
-}
+pub use crate::codec::{Packed, validate_name};
 fn save_tx(
     tx: &Transaction<'_>,
     id: WorldId,
@@ -310,51 +271,7 @@ impl Store {
         changes: &serde_json::Value,
     ) -> Result<(WorldId, State)> {
         let (mut state, _) = self.load(source, save)?;
-        let mut b = Buffer::default();
-        if !changes.is_null() {
-            let obj = changes
-                .as_object()
-                .context("Eingriffe müssen ein JSON-Objekt sein")?;
-            let mut cfg = serde_json::to_value(&state.world.config)?;
-            for (key, value) in obj {
-                ensure!(
-                    matches!(
-                        key.as_str(),
-                        "resources"
-                            | "climate"
-                            | "rainfall"
-                            | "memory"
-                            | "learning"
-                            | "communication"
-                            | "inheritance"
-                            | "mutation"
-                            | "vision"
-                            | "hearing"
-                            | "planning"
-                            | "autosave"
-                    ),
-                    "Änderung von {key} im laufenden Modell ausgeschlossen"
-                );
-                cfg[key] = value.clone();
-            }
-            state.world.config = serde_json::from_value::<Config>(cfg)?.normalized()?;
-            if !obj.is_empty() {
-                state.observer.entry(
-                    &mut b,
-                    Entry {
-                        seq: 0,
-                        tick: state.world.tick,
-                        cell: 0,
-                        people: Vec::new(),
-                        kind: "Eingriff".into(),
-                        text: format!("Im Abzweig wurden Modellparameter geändert. {changes}"),
-                        uncertainty: None,
-                        prior: Vec::new(),
-                        fact: None,
-                    },
-                );
-            }
-        }
+        let b = crate::codec::intervene(&mut state, changes)?;
         let id = self.insert(name, &state, Some(source), &b)?;
         Ok((id, state))
     }
@@ -386,22 +303,67 @@ impl Store {
         kind: &str,
         limit: usize,
     ) -> Result<Vec<Entry>> {
-        let before = before.min(i64::MAX as u64);
-        let mut list: Vec<_> = b
-            .events
-            .iter()
-            .rev()
-            .filter(|e| e.seq < before && (kind.is_empty() || e.kind == kind))
-            .take(limit)
-            .cloned()
-            .collect();
+        self.filtered_events(id, b, before, kind, limit, &EventFilter::default())
+    }
+    /// Pending records follow the entire committed prefix. No overlap, no duplicate page edge.
+    pub fn filtered_events(
+        &self,
+        id: WorldId,
+        b: &Buffer,
+        before: u64,
+        kind: &str,
+        limit: usize,
+        query: &EventFilter,
+    ) -> Result<Vec<Entry>> {
+        let cap = i64::MAX as u64;
+        let before = before.min(cap);
+        let after = query.after.min(cap);
+        let from = query.from.min(cap);
+        let through = query.through.unwrap_or(cap).min(cap);
+        ensure!(from <= through, "Ungültiger Chronikzeitraum");
+        let matches = |e: &&Entry| {
+            e.seq > after
+                && e.seq < before
+                && (from..=through).contains(&e.tick)
+                && (kind.is_empty() || e.kind == kind)
+                && query.person.is_none_or(|id| e.people.contains(&id))
+        };
+        let mut list = Vec::new();
+        if !query.ascending {
+            list.extend(b.events.iter().rev().filter(matches).take(limit).cloned());
+        }
         if list.len() < limit {
             let db = self.conn()?;
-            let mut q=db.prepare_cached("SELECT payload FROM events WHERE world=?1 AND seq<?2 AND (?3='' OR kind=?3) ORDER BY seq DESC LIMIT ?4")?;
-            let mut rows = q.query(params![id, before, kind, limit - list.len()])?;
+            // Only fixed clauses are substituted. Data values stay bound parameters.
+            let order = if query.ascending { "ASC" } else { "DESC" };
+            let kind_match = if kind.is_empty() { "?3=''" } else { "kind=?3" };
+            let sql=format!("SELECT payload FROM events WHERE world=?1 AND seq<?2 AND {kind_match}
+                AND seq>?4 AND tick BETWEEN ?5 AND ?6
+                AND (?7 IS NULL OR EXISTS (SELECT 1 FROM json_each(events.payload, '$.people') WHERE value=?7))
+                ORDER BY tick {order}, seq {order} LIMIT ?8");
+            let mut q = db.prepare_cached(&sql)?;
+            let mut rows = q.query(params![
+                id,
+                before,
+                kind,
+                after,
+                from,
+                through,
+                query.person,
+                limit - list.len()
+            ])?;
             while let Some(r) = rows.next()? {
                 list.push(serde_json::from_str(r.get_ref(0)?.as_str()?)?);
             }
+        }
+        if query.ascending {
+            list.extend(
+                b.events
+                    .iter()
+                    .filter(matches)
+                    .take(limit - list.len())
+                    .cloned(),
+            );
         }
         Ok(list)
     }
@@ -484,12 +446,7 @@ impl Store {
             )?;
             Ok(serde_json::from_str(&raw)?)
         };
-        Ok(report(
-            &read(from)?,
-            &read(to.min(s.world.tick))?,
-            period,
-            c,
-        ))
+        Ok(s.narrative(&read(from)?, &read(to.min(s.world.tick))?, period))
     }
     pub fn bytes(&self, id: WorldId) -> Result<(u64, u64, u64)> {
         Ok(self.conn()?.query_row("SELECT (SELECT coalesce(sum(length(bytes)),0) FROM saves WHERE world=?1),(SELECT coalesce(sum(length(CAST(payload AS BLOB))),0) FROM events WHERE world=?1),(SELECT coalesce(sum(length(CAST(summary AS BLOB))),0) FROM daily WHERE world=?1)",[id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?)
@@ -507,6 +464,69 @@ mod tests {
             ..Config::default()
         }
     }
+    #[test]
+    fn chronicle_filters_cross_the_committed_boundary_in_both_directions() -> Result<()> {
+        let db = Store::open(":memory:")?;
+        let (id, mut state) = db.create("Fenster", small())?;
+        let mut b = Buffer::default();
+        let mut rt = Runtime::default();
+        for _ in 0..48 {
+            state.step(&mut rt, &mut b);
+        }
+        let mut source = b.events.clone();
+        let pivot = source.last().unwrap().seq;
+        db.checkpoint(id, &state, &mut b, "manual", "Grenze")?;
+        for _ in 0..48 {
+            state.step(&mut rt, &mut b);
+        }
+        source.extend_from_slice(&b.events);
+        assert!(source.last().unwrap().seq > pivot + 2);
+        let mut query = EventFilter {
+            ascending: true,
+            after: pivot - 2,
+            ..EventFilter::default()
+        };
+        let ids = |q: &EventFilter, before: u64, kind: &str, limit: usize| {
+            db.filtered_events(id, &b, before, kind, limit, q)
+                .unwrap()
+                .iter()
+                .map(|e| e.seq)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            ids(&query, pivot + 3, "", 8),
+            [pivot - 1, pivot, pivot + 1, pivot + 2]
+        );
+        query.ascending = false;
+        assert_eq!(ids(&query, pivot + 3, "", 3), [pivot + 2, pivot + 1, pivot]);
+        let event = source
+            .iter()
+            .find(|e| e.tick > 5 && e.tick < 46 && !e.people.is_empty())
+            .unwrap();
+        let person = event.people[0];
+        let query = EventFilter {
+            from: event.tick,
+            through: Some(88),
+            person: Some(person),
+            ascending: true,
+            ..Default::default()
+        };
+        for kind in ["", event.kind.as_str()] {
+            let expected: Vec<_> = source
+                .iter()
+                .filter(|e| {
+                    (event.tick..=88).contains(&e.tick)
+                        && e.people.contains(&person)
+                        && (kind.is_empty() || kind == e.kind)
+                })
+                .map(|e| e.seq)
+                .collect();
+            assert!(!expected.is_empty());
+            assert_eq!(ids(&query, u64::MAX, kind, 500), expected);
+        }
+        Ok(())
+    }
+
     #[test]
     fn full_timeline_preserves_early_days_and_unflushed_points() -> Result<()> {
         let store = Store::open(":memory:")?;

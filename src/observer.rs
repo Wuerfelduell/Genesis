@@ -534,6 +534,8 @@ pub fn period_bounds(tick: u64, period: &str, year: u64) -> Option<(u64, u64)> {
 }
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Report {
+    pub causes: BTreeMap<Cause, u64>,
+    pub first: Vec<(String, u64)>,
     pub from: u64,
     pub to: u64,
     pub incomplete: bool,
@@ -579,6 +581,8 @@ pub fn report(
         dt.learned
     );
     Report {
+        causes: BTreeMap::new(),
+        first: Vec::new(),
         from: initial.tick,
         to: last.tick,
         incomplete,
@@ -588,5 +592,51 @@ pub fn report(
         end: last.alive,
         start_date: Calendar::at(initial.tick, c),
         end_date: Calendar::at(last.tick, c),
+    }
+}
+
+impl State {
+    pub fn narrative(&self, first: &Summary, last: &Summary, period: &str) -> Report {
+        let mut result = report(first, last, period, &self.world.config);
+
+        let in_period = |hour: u64| hour > result.from && hour <= result.to;
+        if result.change.deaths > 0 {
+            for life in self.observer.lives.values() {
+                if life.died.is_some_and(in_period)
+                    && let Some(cause) = life.cause
+                {
+                    *result.causes.entry(cause).or_default() += 1;
+                }
+            }
+            let causes = result
+                .causes
+                .iter()
+                .map(|(key, count)| format!("{} ({count})", crate::language::cause(*key)))
+                .collect::<Vec<_>>()
+                .join(", ");
+            result
+                .text
+                .push_str(&format!(" Die verzeichneten Todesursachen waren {causes}."));
+        }
+        result.first = self
+            .observer
+            .first
+            .iter()
+            .filter(|(_, t)| in_period(**t))
+            .map(|(kind, t)| (kind.clone(), *t))
+            .collect();
+        result.first.sort_by_key(|(_, t)| *t);
+        if !result.first.is_empty() {
+            let entries = result
+                .first
+                .iter()
+                .map(|(kind, t)| format!("{kind} (h {t})"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            result.text.push_str(&format!(
+                " In diesem Zeitraum erstmals dokumentiert waren {entries}."
+            ));
+        }
+        result
     }
 }

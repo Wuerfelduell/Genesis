@@ -62,7 +62,7 @@ export function createDialog(c:Config,done:(id:number)=>Promise<void>){
  <details class="config"><summary>${icon("UsersRound")} Eigenschaften der Gründer</summary>
  <p class="muted small">Gleichverteilung innerhalb der Grenzen. Identische Werte setzen eine Eigenschaft fest.</p>
  <div class="range micro"><span>Merkmal</span><span>Von</span><span>Bis</span></div>${ranges(c)}</details>
- <p class="note">Die Welt startet pausiert. Alle Daten bleiben auf diesem Computer.</p>`,"Welt erstellen",async d=>{
+ <p class="note">Die Welt startet pausiert. Alle Daten bleiben auf diesem Gerät.</p>`,"Welt erstellen",async d=>{
   const custom:Record<string,number[]>={}
   for(const key of Object.keys(c.ranges)){
     const a=Number(d.get("von-"+key)),b=Number(d.get("bis-"+key))
@@ -101,4 +101,59 @@ export function nameDialog(w:WorldRow,rename:boolean,done:()=>Promise<void>){
 }
 export function confirmDialog(title:string,info:string,submit:string,callback:()=>Promise<void>){
  dialog(title,`<p>${esc(info)}</p>`,submit,callback)
+}
+
+
+type Access = {addresses:string[];current:null|{url:string;code:string[];seconds:number;address:string}}
+async function localAccess(id:number,op:string,address?:string):Promise<Access>{
+ const response=await fetch("/phone",{method:"POST",headers:{"X-Genesis":"1","Content-Type":"application/json"},body:JSON.stringify({id,op,address})})
+ const info=await response.json()
+ if(!response.ok)throw Error(info.error||"Handyansicht nicht verfügbar")
+ return info
+}
+export async function shareDialog(w:WorldRow){
+ const draw=(access:Access)=>{
+   const open=access.current
+   const addresses=access.addresses.sort((a,b)=>Number(a==="127.0.0.1")-Number(b==="127.0.0.1"))
+   modal.className="share"
+   modal.innerHTML=`<form>
+    <header><h2 id="modal-title">Am Handy beobachten</h2>${btn("dismiss","X","Schließen")}</header>
+    <main>
+     <p><b>${esc(w.name)}</b> · Nur diese Welt wird zum Lesen freigegeben.</p>
+     ${open?`<canvas id="qr" aria-label="QR-Code zum Öffnen der Welt"></canvas>
+      <p>${open.address==="127.0.0.1"?"Test auf diesem Computer.":"Verbinde das Handy mit demselben WLAN und scanne den Code."} Gültig für noch etwa ${Math.ceil(open.seconds/60)} Minuten.</p>
+      <div class="inline"><a class="address-link" href="${esc(open.url)}" target="_blank" rel="noreferrer">${esc(open.url)}</a>${btn("clipboard","Copy","Leselink kopieren")}</div>
+      <p class="note">Das Schließen dieses Fensters lässt die Freigabe bestehen. Zum Widerrufen das Handy-Symbol erneut öffnen.</p>`:
+      `<label>Adresse dieses Computers<select id="address">${addresses.map(a=>`<option value="${esc(a)}">${a==="127.0.0.1"?"Nur auf diesem Computer testen":esc(a)}</option>`).join("")}</select></label>
+       ${addresses.length===1?"<p>Keine private IPv4-Adresse gefunden. Verbinde den Computer mit dem WLAN.</p>":""}
+       <p>Die Freigabe endet nach zwei Stunden oder beim Beenden von GENESIS. Alle mit dem Link im selben Teilnetz können die Welt sehen. Die Verbindung ist unverschlüsselt. Nutze sie nur in einem vertrauten Netz.</p>`}
+     <div id="form-error" class="warning" role="alert"></div>
+    </main>
+    <footer><button type="button" class="ghost" data-act="dismiss">Schließen</button><button type="submit" class="${open?"secondary":"primary"}">${open?"Freigabe beenden":"Leselink erstellen"}</button></footer>
+    </form>`
+   modal.oncancel=null
+   modal.querySelectorAll<HTMLButtonElement>('[data-act="dismiss"]').forEach(b=>b.onclick=()=>modal.close())
+   if(open){
+      const canvas=byId<HTMLCanvasElement>("qr"),scale=6
+      canvas.width=canvas.height=(open.code.length+8)*scale
+      const g=canvas.getContext("2d")!
+      g.fillStyle="#fff";g.fillRect(0,0,canvas.width,canvas.height);g.fillStyle="#081414"
+      open.code.forEach((row,y)=>[...row].forEach((value,x)=>{if(value==="1")g.fillRect((x+4)*scale,(y+4)*scale,scale,scale)}))
+      qs<HTMLButtonElement>('[data-act="clipboard"]',modal).onclick=()=>navigator.clipboard.writeText(open.url).then(()=>toast("Link kopiert")).catch(problem)
+   }
+   const form=qs<HTMLFormElement>("form",modal)
+   form.onsubmit=async e=>{
+     e.preventDefault()
+     const b=qs<HTMLButtonElement>('button[type="submit"]',form)
+     b.disabled=true
+     try{
+       const result=await localAccess(w.id,open?"stop":"start",open?undefined:byId<HTMLSelectElement>("address").value)
+       if(open){modal.close();toast("Freigabe beendet")}
+       else draw(result)
+     }catch(e){byId("form-error").textContent=e instanceof Error?e.message:"Freigabe fehlgeschlagen"}
+     finally{b.disabled=false}
+   }
+ }
+ draw(await localAccess(w.id,"status"))
+ modal.showModal()
 }

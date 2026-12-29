@@ -47,7 +47,7 @@ pub struct Plan {
     pub archive_first: bool,
 }
 impl Plan {
-    fn config(&self, group: &Variant, seed: u64) -> Result<Config> {
+    pub fn config(&self, group: &Variant, seed: u64) -> Result<Config> {
         let mut cfg = serde_json::to_value(&self.base)?;
         for (key, v) in group
             .parameters

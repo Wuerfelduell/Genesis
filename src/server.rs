@@ -20,7 +20,12 @@ static SCRIPT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/app.js"));
 fn header(name: &str, value: &str) -> Header {
     Header::from_bytes(name.as_bytes(), value.as_bytes()).expect("static header")
 }
-fn respond(mut r: Request, engine: &Engine, host: &str) {
+#[derive(Clone, Copy)]
+pub(crate) enum Scope<'a> {
+    Host(&'a crate::phone::Registry),
+    Guest(&'a crate::phone::Grant),
+}
+pub(crate) fn respond(mut r: Request, engine: &Engine, host: &str, scope: Scope<'_>) {
     let mut route = || -> Result<Output> {
         let value = |k: &'static str| {
             r.headers()
@@ -29,6 +34,9 @@ fn respond(mut r: Request, engine: &Engine, host: &str) {
                 .map(|h| h.value.as_str())
                 .unwrap_or("")
         };
+        if let Scope::Guest(grant) = scope {
+            ensure!(grant.peer(r.remote_addr()), "Nicht im selben Netz");
+        }
         ensure!(value("Host") == host, "Lokaler Host erforderlich");
         let origin = value("Origin");
         ensure!(
@@ -44,11 +52,21 @@ fn respond(mut r: Request, engine: &Engine, host: &str) {
             };
             return Ok(Output {
                 mime,
-                bytes: bytes.to_vec(),
+                bytes: if matches!(scope, Scope::Guest(_)) && mime.starts_with("text/html") {
+                    std::str::from_utf8(bytes)?
+                        .replace("<body>", r#"<body class="guest">"#)
+                        .into_bytes()
+                } else {
+                    bytes.to_vec()
+                },
             });
         }
+        let control = r.url() == "/phone" && matches!(scope, Scope::Host(_));
+        if let Scope::Guest(grant) = scope {
+            grant.authorize(value("X-Genesis-Key"))?;
+        }
         ensure!(
-            r.method() == &Method::Post && r.url() == "/api",
+            r.method() == &Method::Post && (r.url() == "/api" || control),
             "POST /api erwartet"
         );
         ensure!(
@@ -60,9 +78,15 @@ fn respond(mut r: Request, engine: &Engine, host: &str) {
         use std::io::Read;
         r.as_reader().take(262_145).read_to_end(&mut bytes)?;
         ensure!(bytes.len() <= 262_144, "Anfrage zu groß");
+        if control && let Scope::Host(registry) = scope {
+            return registry.control(engine, &bytes);
+        }
         let req = serde_json::from_slice(&bytes)
             .map_err(|e| anyhow::anyhow!("Ungültiger Befehl ({e})"))?;
-        handle(engine, req)
+        match scope {
+            Scope::Host(_) => handle(engine, req),
+            Scope::Guest(grant) => grant.view(engine, req),
+        }
     };
     let (status, out) = match route() {
         Ok(v) => (200, v),
@@ -79,6 +103,7 @@ fn respond(mut r: Request, engine: &Engine, host: &str) {
     let response=Response::from_data(out.bytes).with_status_code(status)
         .with_header(header("Content-Type",out.mime)).with_header(header("Cache-Control","no-store"))
         .with_header(header("X-Content-Type-Options","nosniff"))
+        .with_header(header("Referrer-Policy","no-referrer"))
         .with_header(header("Content-Security-Policy","default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"));
     let _ = r.respond(response);
 }
@@ -94,11 +119,14 @@ fn browser(url: &str) {
         eprintln!("Adresse bitte im Browser öffnen: {url} ({e})");
     }
 }
-pub fn serve(db: &Path, port: u16, open: bool) -> Result<()> {
+pub(crate) fn require_client() -> Result<()> {
     ensure!(
         !INDEX.is_empty() && !STYLE.is_empty() && !SCRIPT.is_empty(),
         "Oberfläche fehlt. npm ci und npm run build vor cargo build ausführen."
     );
+    Ok(())
+}
+pub(crate) fn lock_database(db: &Path) -> Result<std::fs::File> {
     if let Some(dir) = db.parent().filter(|p| !p.as_os_str().is_empty()) {
         std::fs::create_dir_all(dir)?;
     }
@@ -109,6 +137,12 @@ pub fn serve(db: &Path, port: u16, open: bool) -> Result<()> {
         .open(db.with_extension("genesis.lock"))?;
     lock.try_lock()
         .context("Die Datenbank ist bereits in einem anderen GENESIS-Prozess geöffnet")?;
+    Ok(lock)
+}
+pub fn serve(db: &Path, port: u16, open: bool) -> Result<()> {
+    require_client()?;
+    let _guard = lock_database(db)?;
+    let registry = Arc::new(crate::phone::Registry::default());
     let engine = Engine::new(Store::open(db)?);
     let server = Arc::new(
         Server::http(("127.0.0.1", port))
@@ -126,11 +160,12 @@ pub fn serve(db: &Path, port: u16, open: bool) -> Result<()> {
     for _ in 0..4 {
         let engine = engine.clone();
         let server = server.clone();
+        let registry = registry.clone();
         let host = host.clone();
         workers.push(thread::spawn(move || {
             while !engine.closing.load(Ordering::Acquire) {
                 match server.recv_timeout(Duration::from_millis(150)) {
-                    Ok(Some(r)) => respond(r, &engine, &host),
+                    Ok(Some(r)) => respond(r, &engine, &host, Scope::Host(&registry)),
                     Ok(None) => {}
                     Err(e) => {
                         eprintln!("HTTP: {e}");

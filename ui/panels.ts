@@ -43,15 +43,22 @@ function object(item:Item){
  return `<div class="record"><b>${materials[item.stamp.kind]} #${item.stamp.id}</b><p>${num(item.mass,2)} kg · ${num(item.length,2)} × ${num(item.width,2)} m · ${num(item.heat,1)} °C</p><p>Härte ${pct(item.hardness)} · Schärfe ${pct(item.sharpness)} · Stabilität ${pct(item.stability)} · Haltbarkeit ${pct(item.durability)} · Brennbarkeit ${pct(item.flammability)} · Leitfähigkeit ${pct(item.conductivity)} · Nährwert ${num(item.nutrition,2)} · Tragfähigkeit ${num(item.capacity,2)}</p></div>`
 }
 function decision(d:Decision,w:WorldRow){
- const o=d.choice
+ const o=d.choice,a=d.alternatives[0]
+ let why=""
+ if(a){
+   const parts:[string,number][]=[["Antrieb",o.need-a.need],["Erfahrung",o.learned-a.learned],["Variation",o.variation-a.variation],
+   ["geringere gewichtete Kosten",(a.need+a.learned+a.variation-a.score)-(o.need+o.learned+o.variation-o.score)]]
+   const [label,contribution]=parts.sort((x,y)=>y[1]-x[1])[0]
+   why=`<p>Abstand zu „${actions[a.action]}“${a.with?" mit #"+a.with:""} · ${num(o.score-a.score,3)}. ${contribution>0?`Größter Vorteil im direkten Vergleich war ${label} (+${num(contribution,3)}).`:"Bei Gleichstand galt die Reihenfolge der Optionen."}${o.score-o.variation<a.score-a.variation?" Ohne die Zufallsanteile läge diese Alternative vorn.":""}</p>`
+ }
  return `<article class="record"><small>${date(d.tick,w.config)} · ${d.considered} Optionen</small>
  <h4>${actions[o.action]} ${o.with?personLink(o.with):""} ${o.at!==null?locate(o.at,w.config.size):""}</h4>
- <p>Ziel: ${goals[o.goal]}. Der höchste Nutzen lag bei ${num(o.score,3)}. Er setzt sich aus Antrieb ${num(o.need,3)}, Erfahrung ${num(o.learned,3)}, gewichteten Kosten ${num(o.need+o.learned+o.variation-o.score,3)} und Variation ${num(o.variation,3)} zusammen.</p>
+ <p>Ziel war „${goals[o.goal]}“. Der höchste Nutzen lag bei ${num(o.score,3)}. Er setzt sich aus Antrieb ${num(o.need,3)}, Erfahrung ${num(o.learned,3)}, gewichteten Kosten ${num(o.need+o.learned+o.variation-o.score,3)} und Variation ${num(o.variation,3)} zusammen.</p>${why}
  <div class="detail"><span>${d.success?"Ausgeführt":"Gescheitert"}</span><b>Rückmeldung ${num(d.reward,3)}</b></div>
  <small>Nächstbeste Alternativen</small>${d.alternatives.map(a=>row(actions[a.action]+(a.with?" #"+a.with:""),num(a.score,3))).join("")}</article>`
 }
 const topics:Record<string,string>={Location:"Ortsangabe",Need:"Bitte",Offer:"Angebot",Danger:"Warnung",Person:"Person",Observation:"Beobachtung",Past:"Erlebnis",Intent:"Absicht",Technique:"Vorgehensweise",Threat:"Drohung",Refusal:"Ablehnung"}
-export function personPanel(w:WorldRow,p:Person,follow:boolean){
+export function personPanel(w:WorldRow,p:Person,follow:boolean,f:Frame){
  const b=p.body,c=w.config,mem=p.memory
  const age=b.age_hours/(24*c.days_per_year)
  const episodes=(v:typeof mem.short)=>[...v].reverse().map(e=>`<div class="record">${row(actions[e.action]+(e.with?" "+personLink(e.with):""),locate(e.cell,c.size))}<p>Stunde ${e.tick} · Gewicht ${num(e.weight,2)} · Gefühl ${num(e.feeling,2)} · ${e.repeats}×</p></div>`).join("")
@@ -64,6 +71,7 @@ export function personPanel(w:WorldRow,p:Person,follow:boolean){
  ${bar("Gesundheit",b.health)}${bar("Energie",b.energy,"#d1e899")}${bar("Hunger",b.hunger,"var(--gold)")}${bar("Durst",b.thirst,"#86c8f0")}
  ${row("Körpertemperatur",num(b.temperature,1)+" °C")}${row("Verletzungen",pct(b.injury))}
  ${row("Eltern",p.parents[0]?p.parents.map(id=>id?personLink(id):"–").join(" · "):"Startbevölkerung")}
+ ${offspring(f,p.id)}
  ${p.gestation?row("Geburt frühestens",date(p.gestation.due,c)):""}${age<2?row("Letzte Betreuung","Stunde "+p.last_care):""}
  ${accordion("decisions","Entscheidungen und Gründe",p.decisions.slice().reverse().map(d=>decision(d,w)).join(""),p.decisions.length)}
  ${accordion("genome","Körper und Persönlichkeit",Object.entries(p.genome).map(([k,v])=>row(traits[k],num(v,2))).join(""))}
@@ -71,17 +79,20 @@ export function personPanel(w:WorldRow,p:Person,follow:boolean){
  ${accordion("skills","Fähigkeiten",mem.skills.map(s=>`<div class="record">${bar(actions[s.action],s.level)}<p>${s.practice}× erprobt · ${s.witnessed} Lernimpulse · Erwartung ${num(s.expected,2)} ${s.source?" · zuletzt von "+personLink(s.source):""}</p></div>`).join("")+row("Werkzeugversuche",p.tools.samples),mem.skills.length)}
  ${accordion("places","Bekannte Orte",mem.places.map(q=>`<div class="record">${row(materials[q.resource],locate(q.cell,c.size))}<small>Stunde ${q.tick} · Sicherheit ${pct(q.confidence)} · ${q.reported_by?"von "+personLink(q.reported_by):"selbst gesehen"}</small></div>`).join(""),mem.places.length)}
  ${accordion("relations","Beziehungen",p.social.relations.map(r=>`<div class="record">${row(personLink(r.peer)+" · "+r.encounters+" Kontakte",num(r.trust,2)+" Vertrauen")}<p>Furcht ${pct(r.fear)} · Letzter Kontakt h ${r.last}</p></div>`).join(""),p.social.relations.length)}
- ${accordion("messages","Mitteilungen",p.social.inbox.slice().reverse().map(m=>{const key=typeof m.content==="string"?m.content:Object.keys(m.content as object)[0];return row(personLink(m.from)+" · "+topics[key],(m.accepted?"Akzeptiert":"Verworfen")+" · h "+m.tick)}).join(""),p.social.inbox.length)}
+ ${accordion("messages","Mitteilungen",p.social.inbox.slice().reverse().map((m,index)=>{const key=typeof m.content==="string"?m.content:Object.keys(m.content as object)[0];return `<div class="record">${row("h "+num(m.tick)+" · "+topics[key],m.accepted?"Akzeptiert":"Verworfen")}<p>${personLink(m.from)} ${esc(f.messages[p.social.inbox.length-1-index])}.</p></div>`}).join(""),p.social.inbox.length)}
  ${accordion("short","Kurzzeitgedächtnis",episodes(mem.short),mem.short.length)}
  ${accordion("long","Langzeitgedächtnis",episodes(mem.long),mem.long.length)}`
 }
-export function deadPanel(w:WorldRow,l:Life|null){
+function offspring(f:Frame,id:number){
+ return `${f.children.length?row("Kinder",f.children.map(personLink).join(" · ")):""}${btn("biography","BookOpen","Chronik dieser Person","secondary full",`data-person="${id}"`)}`
+}
+export function deadPanel(w:WorldRow,l:Life|null,f:Frame){
  if(!l)return none("Person nicht gefunden.")
- return `<button class="link" data-act="residents">${icon("ArrowLeft",14)} Bewohner</button><h2>Person #${l.id}</h2>
+ return `<button class="link" data-act="residents">${icon("ArrowLeft",14)} Bewohner</button><h2>${esc(f.person_name)} #${l.id}</h2>
  <p>Verstorben · ${date(l.died!,w.config)}</p>
  ${row("Modellursache",causes[l.cause!]||"–")}${row("Alter",num(l.final_age||0,1)+" Jahre")}${row("Letzter Ort",locate(l.last_cell,w.config.size))}
  ${row("Generation",l.generation)}${l.parents?row("Eltern",l.parents.map(personLink).join(" · ")):""}
- ${heading("Brain","Fähigkeiten beim Tod")}${l.lost.map(a=>actions[a]).join(", ")||"Keine über der Schwelle."}
+ ${offspring(f,l.id)}${heading("Brain","Fähigkeiten beim Tod")}${l.lost.map(a=>actions[a]).join(", ")||"Keine über der Schwelle."}
  ${heading("Activity","Erfolgreiche Handlungen")}${ranking(l.successes,actions)}`
 }
 const biomes:Record<string,string>={Ocean:"Meer",Lake:"See",River:"Fluss",Coast:"Küste",Grass:"Grasland",Forest:"Wald",Mountain:"Gebirge",Steppe:"Steppe",Alpine:"Hochgebirge"}
@@ -119,18 +130,23 @@ export function analysisPanel(f:Frame,a:Analysis,points:Summary[],metric:Metric)
  ${heading("Database","Auf Datenträger")}${row("Speicherstände",bytes(a.size[0]))}${row("Chronik",bytes(a.size[1]))}${row("Tageswerte",bytes(a.size[2]))}
  ${none("Alle Befunde gelten für dieses Modell. Die Kriterien stehen in docs/EMERGENZ.md.")}`
 }
-export function chronicle(w:WorldRow,r:Report,events:Entry[],kind:string,period:string,at:number|null,back:boolean){
+export function chronicle(w:WorldRow,r:Report,events:Entry[],kind:string,period:string,at:number|null,back:boolean,onlyPeriod:boolean,ascending:boolean,subject?:number){
  const opts=["Geburt","Tod","Abstammung","Muster","Kooperation","Tausch","Übergabe","Konflikt","Hilfe","Betreuung","Nachwuchs","Abwehr","Lernen","Wissen","Mitteilung","Material","Versorgung","Bewegung","Eingriff"]
  return `${heading("BookOpen","Weltchronik")}<div class="segments">${["Tag","Jahr","Jahrhundert"].map((label,i)=>{const k=["day","year","century"][i];return `<button data-act="period" data-value="${k}" class="${k===period?"active":""}">${label}</button>`}).join("")}</div>
  <div class="report"><div class="row">${btn("prev-period","ChevronLeft","Vorheriger Zeitraum","icon quiet",r.from===0?"disabled":"")}
  <small>${date(r.from,w.config,false)} – h ${r.to}</small>${btn("next-period","ChevronRight","Nächster Zeitraum","icon quiet",at===null?"disabled":"")}</div><p>${esc(r.text)}</p></div>
  <div class="row heading"><h3>Einträge</h3><select id="kind" aria-label="Chronik filtern"><option value="">Alle Ereignisse</option>${opts.map(v=>`<option ${kind===v?"selected":""}>${v}</option>`).join("")}</select></div>
- ${back?btn("latest","RefreshCw","Zu den neuesten","ghost full"):""}
+ ${subject?btn("without-person","X","Person #"+subject+" · Filter lösen","secondary full"):""}
+ <div class="chronicle-options">
+ <label class="check"><input type="checkbox" id="only-period" ${onlyPeriod?"checked":""}> Nur Berichtszeitraum</label>
+ <div class="inline"><input aria-label="Zur Modellstunde" id="jump-hour" type="number" min="0" max="${w.summary.tick}" placeholder="Modellstunde" required>${btn("jump-hour","ArrowRight","Zum Zeitraum","icon")}</div>
+ <div class="row">${btn("oldest","History","Älteste zuerst",ascending&&!back?"primary":"secondary")}${btn("latest","RefreshCw","Neueste zuerst",!ascending&&!back?"primary":"secondary")}</div>
+ </div>
  <div class="timeline">${events.map(e=>`<article class="event" data-kind="${esc(e.kind)}"><small>${date(e.tick,w.config)} · #${e.seq}</small><h4>${esc(e.kind)} ${e.kind!=="Eingriff"?locate(e.cell,w.config.size):""}</h4><p>${esc(e.text)}</p>
  ${e.uncertainty?`<p class="caution">${esc(e.uncertainty)}</p>`:""}
  ${e.people.length?`<div>Personen ${e.people.slice(0,12).map(personLink).join(" ")}</div>`:""}
  ${e.prior.length?`<div>Frühere Einträge ${e.prior.slice(0,6).map(id=>`<button class="link" data-act="prior" data-seq="${id}">#${id}</button>`).join(" ")}</div>`:""}</article>`).join("")||none("Keine passenden Einträge.")}</div>
- ${events.length===40?btn("older","History","Ältere Ereignisse","secondary full"):""}`
+ ${events.length===40?btn("older","History",ascending?"Neuere Ereignisse":"Ältere Ereignisse","secondary full"):""}`
 }
 export function savesPanel(w:WorldRow,saves:Save[]){
  return `${heading("Save","Speicherstände")}${!w.archived?btn("save","Plus","Momentaufnahme","primary full"):""}

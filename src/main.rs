@@ -14,6 +14,17 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Command {
+    /// Getrennte Beispielwelt mit befristetem Lesezugang im eigenen Netz
+    Demo {
+        #[arg(long)]
+        address: std::net::Ipv4Addr,
+        #[arg(long)]
+        db: PathBuf,
+        #[arg(long, default_value_t = 2027)]
+        seed: u64,
+        #[arg(long, default_value_t = 120)]
+        minutes: u64,
+    },
     /// Datenbank nur lesend prüfen, auf Wunsch jeden gespeicherten Zustand nachrechnen
     Verify {
         #[arg(long, default_value = "data/genesis.sqlite")]
@@ -118,6 +129,12 @@ fn main() -> Result<()> {
         port: 8731,
         no_open: false,
     }) {
+        Command::Demo {
+            address,
+            db,
+            seed,
+            minutes,
+        } => genesis::phone::demonstration(&db, address, seed, minutes)?,
         Command::Verify { db, world, replay } => {
             let checked = genesis::storage::verify_database(&db, world, replay)?;
             println!("{}", serde_json::to_string_pretty(&checked)?);

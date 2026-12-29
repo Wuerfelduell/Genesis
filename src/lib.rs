@@ -15,15 +15,24 @@ pub mod social;
 pub mod terrain;
 pub mod world;
 
-pub mod storage;
-
-pub mod engine;
-
-pub mod api;
+pub mod codec;
 pub mod research;
-pub mod server;
-
-pub mod experiment;
 pub mod statistics;
+pub mod view;
 
+#[cfg(not(target_arch = "wasm32"))]
+pub mod api;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod benchmark;
+#[cfg(target_arch = "wasm32")]
+mod browser;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod engine;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod experiment;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod phone;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod server;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod storage;

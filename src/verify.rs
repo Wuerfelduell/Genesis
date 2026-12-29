@@ -3,7 +3,7 @@
 use super::*;
 use crate::{config::HOURS, world::Runtime};
 use rusqlite::OpenFlags;
-use std::io::Write;
+use std::io::{BufWriter, Write};
 
 #[derive(Debug, Serialize)]
 pub struct Verification {

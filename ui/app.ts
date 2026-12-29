@@ -1,8 +1,8 @@
 import "./style.css"
-import {api,byId,html,layers,hints,esc,num,qs,time,seasons,download} from "./model"
+import {guest,portable,api,byId,html,layers,hints,esc,num,qs,time,seasons,download} from "./model"
 import type {WorldRow,Catalog,Frame,Entry,Report,Analysis,Save,Summary} from "./model"
 import {btn,brand,icon,logo} from "./icons"
-import {createDialog,branchDialog,confirmDialog,nameDialog,problem} from "./forms"
+import {shareDialog,createDialog,branchDialog,confirmDialog,nameDialog,problem} from "./forms"
 import {WorldMap} from "./map"
 import {dashboard,compare,updateDashboard} from "./dashboard"
 import {overview,residentRows,personPanel,sitePanel,deadPanel,analysisPanel,chronicle,savesPanel} from "./panels"
@@ -14,13 +14,14 @@ let metric:Metric="alive",history:Summary[]=[],historyTick=-100,loaded=0,ended=f
 let revision=0,filter="",limit=50,kind="",before:number|null=null,at:number|null=null,period="day",report:Report|null=null,entries:Entry[]=[]
 let lastView="",lastDashboard="",lastScan=0,lastPanel=0
 let preferred=1
+let focusPerson:number|undefined,onlyPeriod=false,ascending=false,after=0
 const chosen=new Set<number>()
 const root=byId("root")
 const desktop=()=>matchMedia("(min-width: 861px)").matches
 function showPanel(){
  byId("watch")?.classList.remove("hidden-panel")
 }
-function setPanel(v:Panel,open=true){
+function setPanel(v:Panel,open=true,subject?:number){
  panel=v;revision++;lastPanel=0
  if(open)showPanel()
  if(map && v!=="person"&&v!=="site"){map.selection=null;map.cell=null;map.follow=false;map.draw()}
@@ -33,7 +34,7 @@ function setPanel(v:Panel,open=true){
     <label class="search">${icon("Search",16)}<input type="search" id="person-search" placeholder="Name, Nummer oder Tätigkeit" aria-label="Bewohner suchen"></label>
     <div id="resident-list"></div>`)
  }
- if(v==="chronicle"){before=null;at=null;kind=""}
+ if(v==="chronicle"){before=null;at=null;kind="";focusPerson=subject;onlyPeriod=false;ascending=false;after=0}
  void refresh()
 }
 function select(id:number|null,cell:number|null,zoom=false){
@@ -45,10 +46,10 @@ function watch(w:WorldRow){
  const opts=catalog.worlds.map(o=>`<option value="${o.id}" ${o.id===w.id?"selected":""}>${esc(o.name)} · #${o.id} ${o.archived?" (Archiv)":o.speed?" ●":""}</option>`).join("")
  return `<main class="watch ${desktop()?"":"hidden-panel"}" id="watch">
  <header class="watchbar">
- <div class="world-nav"><a class="button icon quiet" href="#home" title="Alle Welten" aria-label="Alle Welten">${icon("ArrowLeft",20)}</a><a href="#home" class="mark" aria-label="GENESIS">${logo}</a><select id="switch" aria-label="Welt wechseln">${opts}</select></div>
+ ${guest?`<div class="world-nav guest-title">${logo}<b>${esc(w.name)}</b></div>`:`<div class="world-nav"><a class="button icon quiet" href="#home" title="Alle Welten" aria-label="Alle Welten">${icon("ArrowLeft",20)}</a><a href="#home" class="mark" aria-label="GENESIS">${logo}</a><select id="switch" aria-label="Welt wechseln">${opts}</select></div>`}
  <div class="controls" id="controls"></div>
  <div class="utilities"><span class="hz" id="hz"></span>${w.archived?btn("restore","ArchiveRestore","Reaktivieren","secondary"):btn("save","Save","Speichern","secondary")}
- ${btn("copy","Copy","Duplizieren","icon quiet")}${btn("panel","PanelRight","Seitenleiste umschalten","icon")}</div>
+ ${portable||guest?"":btn("mobile","Smartphone","Am Handy beobachten","icon quiet")}${btn("copy","Copy","Duplizieren","icon quiet")}${btn("panel","PanelRight","Seitenleiste umschalten","icon")}</div>
  </header>
  <section class="workspace"><section class="map" aria-label="Weltkarte">
  <canvas id="world-map" tabindex="0" aria-label="Karte. Ziehen oder Pfeiltasten zum Bewegen, Mausrad oder Plus und Minus zum Zoomen."></canvas>
@@ -66,7 +67,9 @@ function watch(w:WorldRow){
 function controlBar(f:Frame){
  const disabled=f.archived?"disabled":""
  const key=String(f.speed)+"-"+f.archived
- if(lastView!==key){
+ if(guest){
+    html("controls",`<span class="live-guest">${icon("Eye",15)} Nur lesen · ${f.speed?f.speed<0?"Max":f.speed+"×":"Pausiert"}</span>`)
+ }else if(lastView!==key){
     lastView=key
     html("controls",btn("toggle",f.speed?"Pause":"Play",f.speed?"Pausieren":"Starten","icon primary",disabled)+btn("step","StepForward","Einzelschritt","icon quiet",f.speed?"disabled":disabled)+
       `<div class="segments">${[1,5,20,100,-1].map(s=>`<button data-act="speed" data-value="${s}" ${disabled} class="${s===f.speed?"active":""}">${s<0?"Max":s+"×"}</button>`).join("")}</div>`)
@@ -80,7 +83,7 @@ function replacePanel(contents:string){
  const box=byId("panel");if(!box)return
  const scroll=box.scrollTop
  const opens=new Map(Array.from(box.querySelectorAll("details"),e=>[e.dataset.section,e.open]))
- if(box.contains(document.activeElement)&&document.activeElement?.tagName==="SELECT")return
+ if(box.contains(document.activeElement)&&["INPUT","SELECT"].includes(document.activeElement?.tagName||""))return
  if(box.dataset.key===String(revision)&&box.innerHTML===contents)return
  box.dataset.key=String(revision);box.innerHTML=contents
  box.querySelectorAll("details").forEach(d=>{if(opens.has(d.dataset.section))d.open=opens.get(d.dataset.section)!})
@@ -89,8 +92,8 @@ function replacePanel(contents:string){
 async function renderPanel(w:WorldRow,f:Frame,token:number){
  if(panel==="residents"){html("resident-list",residentRows(f.people,filter,limit));return}
  if(panel==="person"){
-    if(f.person)replacePanel(personPanel(w,f.person,!!map?.follow))
-    else if(f.life)replacePanel(deadPanel(w,f.life))
+    if(f.person)replacePanel(personPanel(w,f.person,!!map?.follow,f))
+    else if(f.life)replacePanel(deadPanel(w,f.life,f))
     return
  }
  if(panel==="site"){if(f.site)replacePanel(sitePanel(w,f.site,f));return}
@@ -107,9 +110,12 @@ async function renderPanel(w:WorldRow,f:Frame,token:number){
     contents=panel==="overview"?overview(w,f,points):analysisPanel(f,await api<Analysis>("analysis",{id}),points,metric)
  }else if(panel==="saves"){contents=savesPanel(w,await api<Save[]>("saves",{id}))}
  else if(panel==="chronicle"){
-    const [stats,data]=await Promise.all([api<Report>("report",{id,period,at}),api<Entry[]>("events",{id,before,kind,limit:40})])
+    const stats=await api<Report>("report",{id,period,at})
     if(token!==revision)return
-    entries=data;report=stats;contents=chronicle(w,stats,data,kind,period,at,before!==null)
+    const filter={after,ascending,person:focusPerson,...(onlyPeriod?{from:stats.from?stats.from+1:0,through:stats.to}:{})}
+    const data=await api<Entry[]>("events",{id,before,kind,filter,limit:40})
+    if(token!==revision)return
+    entries=data;report=stats;contents=chronicle(w,stats,data,kind,period,at,before!==null||after>0,onlyPeriod,ascending,focusPerson)
  }
  if(token===revision)replacePanel(contents)
 }
@@ -137,6 +143,7 @@ async function route(){
  map?.destroy();map=null;current=null;frame=null;lastView="";history=[];historyTick=-100;lastPanel=0;lastDashboard=""
  if(ended)return
  const [hash,id]=location.hash.slice(1).split("/")
+ if(guest&&(hash!=="world"||!id||!location.hash.split("/")[2])){root.innerHTML=`<div class="empty ended">${brand}<h2>Leselink fehlt</h2><p>Scanne den aktuellen QR-Code auf dem Computer.</p></div>`;return}
  view=hash==="compare"||hash==="archive"||hash==="world"?hash:"home"
  const c=await api<Catalog>("catalog")
  if(revision!==token)return
@@ -179,15 +186,25 @@ async function act(button:HTMLElement){
  if(button.dataset.panel){setPanel(button.dataset.panel as Panel);return}
  const a=button.dataset.act
  const value=button.dataset.value||""
+ if(a==="example"&&portable){
+    const b=button as HTMLButtonElement;b.disabled=true;b.textContent="Erzeuge Welt …"
+    try{
+       const created=await api<{id:number}>("create",{name:"Morgenrot",config:{seed:"42"}})
+       await api("speed",{id:created.id,speed:1})
+       await afterCreate(created.id)
+    }finally{b.disabled=false;b.textContent="Sofort beobachten"}
+    return
+ }
  if(a==="create"){createDialog(catalog.defaults,afterCreate);return}
  if(a==="stop"){
     confirmDialog("GENESIS beenden","Alle laufenden Welten werden gespeichert und pausiert. Danach kannst du den Tab schließen.","Speichern und beenden",async()=>{
-        await api("stop");ended=true;root.innerHTML=`<div class="empty ended">${brand}<h2>Alle Welten gespeichert</h2><p>Du kannst den Tab jetzt schließen. Starte GENESIS zum Fortsetzen erneut.</p></div>`
+        await api("stop");ended=true;root.innerHTML=`<div class="empty ended">${brand}<h2>Alle Welten gespeichert</h2><p>Du kannst den Tab jetzt schließen. ${portable?"Lade die Seite zum Fortsetzen neu.":"Starte GENESIS zum Fortsetzen erneut."}</p></div>`
     });return
  }
  const w=button.dataset.id?catalog.worlds.find(w=>w.id===Number(button.dataset.id)):current
  if(!w)return
  const id=w.id
+ if(a==="mobile"&&!guest&&!portable){await shareDialog(w);return}
  if(a==="archive"){
     confirmDialog("Welt archivieren",w.name+" wird gespeichert und pausiert. Du kannst sie im Archiv jederzeit reaktivieren.","Archivieren",async()=>{await api("archive",{id,archived:true});await route()});return
  }
@@ -217,11 +234,19 @@ async function act(button:HTMLElement){
    case "person":select(Number(button.dataset.person),null,true);break
    case "locate":map.follow=false;map.center(Number(button.dataset.cell));map.cell=Number(button.dataset.cell);map.draw();if(!desktop())byId("watch").classList.add("hidden-panel");await refresh();break
    case "follow":map.follow=!map.follow;if(map.follow&&frame.person)map.center(frame.person.position);await refresh();break
-   case "period":period=value;at=null;revision++;await refresh();break
-   case "prev-period":case "next-period":stepPeriod(a==="prev-period"?-1:1);revision++;await refresh();break
-   case "prior":case "older":case "latest":
-      before=a==="prior"?Number(button.dataset.seq)+1:a==="older"?entries.at(-1)?.seq??null:null
-      if(a==="prior")kind=""
+   case "biography":setPanel("chronicle",true,Number(button.dataset.person));break
+   case "without-person":focusPerson=undefined;before=null;after=0;revision++;await refresh();break
+   case "period":period=value;at=null;before=null;after=0;revision++;await refresh();break
+   case "prev-period":case "next-period":stepPeriod(a==="prev-period"?-1:1);before=null;after=0;revision++;await refresh();break
+   case "jump-hour":{
+      const input=byId<HTMLInputElement>("jump-hour")
+      if(!input.reportValidity())return
+      at=Number(input.value);onlyPeriod=true;before=null;after=0;revision++;await refresh();break
+   }
+   case "prior":case "older":case "latest":case "oldest":
+      if(a==="prior"){kind="";focusPerson=undefined;onlyPeriod=false;ascending=false;before=Number(button.dataset.seq)+1;after=0}
+      if(a==="older"){if(ascending)after=entries.at(-1)?.seq??0;else before=entries.at(-1)?.seq??null}
+      if(a==="latest"||a==="oldest"){ascending=a==="oldest";before=null;after=0}
       revision++;await refresh();byId("panel").scrollTop=0;break
    case "csv":case "json":await download(id,a);break
  }
@@ -232,10 +257,11 @@ root.addEventListener("click",e=>{
  void act(button).catch(problem)
 })
 root.addEventListener("change",e=>{
- const el=e.target as HTMLSelectElement
+ const el=e.target as HTMLSelectElement|HTMLInputElement
  if(el.id==="switch"){location.hash="world/"+el.value;return}
  if(el.id==="layer"){revision++;map?.setLayer(el.value);void refresh()}
- if(el.id==="kind"){kind=el.value;before=null;revision++;el.blur();void refresh()}
+ if(el.id==="kind"){kind=el.value;before=null;after=0;revision++;el.blur();void refresh()}
+ if(el.id==="only-period"){onlyPeriod=(el as HTMLInputElement).checked;before=null;after=0;revision++;el.blur();void refresh()}
  if(el.id==="metric"){metric=el.value as Metric;el.blur();if(view==="world"){revision++;void refresh()}else void compare(catalog,metric,chosen).catch(problem)}
  if(el.classList.contains("choose")){
     const id=Number(el.value);if((e.target as HTMLInputElement).checked)chosen.add(id);else chosen.delete(id)
@@ -248,7 +274,7 @@ root.addEventListener("input",e=>{
 })
 window.addEventListener("keydown",e=>{
  if(view!=="world"||byId<HTMLDialogElement>("modal").open||["INPUT","SELECT","BUTTON","A"].includes((e.target as Element).tagName))return
- if(e.key===" "){e.preventDefault();qs<HTMLButtonElement>('[data-act="toggle"]').click()}
+ if(!guest&&e.key===" "){e.preventDefault();qs<HTMLButtonElement>('[data-act="toggle"]').click()}
  if(e.key==="Escape")setPanel("overview")
 })
 window.addEventListener("hashchange",()=>{void route().catch(problem)})
@@ -261,4 +287,13 @@ setInterval(()=>{
  }
 },165)
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!ended)void refresh()})
-void route().catch(e=>{problem(e);root.innerHTML='<div class="empty"><h2>Verbindung zum lokalen Dienst fehlgeschlagen</h2><p>Prüfe, ob GENESIS läuft, und lade die Seite erneut.</p></div>'})
+if(portable)root.innerHTML=`<div class="empty ended">${brand}<h2>Simulation wird geladen …</h2><p>Rust-Kern und lokale Welten werden geöffnet.</p><a class="report-link" href="./bericht/">Zum Forschungsbericht</a></div>`
+void route().catch(e=>{problem(e);root.innerHTML=`<div class="empty ended">${brand}<h2>${portable?"Browserkern nicht verfügbar":guest?"Leselink nicht verfügbar":"Lokaler Dienst nicht erreichbar"}</h2><p>${esc(e instanceof Error?e.message:"Bitte erneut laden.")}</p>${portable?'<a class="report-link" href="./bericht/">Zum Bericht</a>':""}</div>`})
+
+// A failed cache install must not prevent use on the network.
+if(portable&&"serviceWorker" in navigator){
+ void navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"})
+    .then(()=>navigator.serviceWorker.ready)
+    .then(()=>{document.body.classList.add("ready-offline")})
+    .catch(()=>{})
+}

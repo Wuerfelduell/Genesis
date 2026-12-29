@@ -247,3 +247,33 @@ select option{background:#152528}
 
 
 .chart-intro{font-size:12px;line-height:1.55;border-top:1px dashed #385252;padding-top:12px;margin:12px 0 0;color:#a8bec3}
+
+
+.guest .utilities button:not([data-act=panel]),.guest .utilities .hz,.guest [data-panel=saves],.guest button:is([data-act=rename],[data-act=csv],[data-act=json]),.guest .parent{display:none!important}
+.guest-title{display:flex;align-items:center;gap:12px;min-width:0}
+.guest-title b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:38vw}
+.live-guest{color:#8ce5bd;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:650}
+.guest .tabs{grid-template-columns:repeat(4,1fr)}
+@media(max-width:860px){.guest .tabs{grid-template-columns:repeat(4,1fr) 32px}.guest .watch{grid-template-rows:58px 1fr}.guest .watchbar{display:flex;flex-flow:row nowrap;justify-content:space-between;height:58px;gap:8px}.guest .watchbar .controls{width:auto}.guest .utilities{min-width:auto}.guest-title{gap:6px}.guest-title svg{width:28px}.guest-title b{font-size:13px;max-width:31vw}.guest .live-guest{font-size:11px;gap:4px}}
+
+
+
+.demo-actions,.browser-note,.report-link{display:flex;align-items:center;gap:10px}
+.demo-actions{flex-wrap:wrap;margin:20px 0 17px}
+.portable .demo-actions .button,.portable .demo-actions button{margin:0}
+.report-link{color:var(--green);font-size:13px;font-weight:650;width:fit-content}
+.report-link:hover{text-decoration:underline}
+.browser-note{font-size:12px;line-height:1.55;color:#abc1c1;margin-top:27px}
+.portable .intro{padding-top:35px;padding-bottom:35px}
+.portable .identity{flex-wrap:wrap}
+@media(max-width:550px){.portable .intro{padding:22px}.portable .demo-actions button{min-height:44px;flex:auto;font-size:13px;padding:8px 11px}.portable .intro>p{margin:9px 0}.portable .legend-line{margin-top:16px}.portable .demo-actions{margin-top:14px}.portable .report-link{margin:5px auto}.portable .identity{flex-direction:column}.portable .browser-note{align-items:flex-start}}
+
+
+.chronicle-options{display:grid;gap:12px;padding:12px 0}.chronicle-options .row button{flex:1;padding:8px 4px;font-size:12px}.chronicle-options .inline input{width:100%;min-width:0}.chronicle-options .check{margin:0}.chronicle-options button svg{height:15px;width:15px}
+.panel [data-act="biography"]{margin:12px 0}
+@media(max-width:390px){.chronicle-options button svg{display:none}.chronicle-options [data-act="jump-hour"] svg{display:block}}
+
+.share #qr{display:block;width:min(254px,100%);height:auto;margin:18px auto;border-radius:12px;image-rendering:pixelated}
+.share main>p{margin:12px 0}.share .address-link{display:block;min-width:0;word-break:break-all;color:var(--green);font:500 12px/1.6 var(--mono)}.share label{display:grid;gap:8px;margin:17px 0}
+
+.offline-label{display:none!important}.ready-offline .offline-label{display:inline!important;color:var(--green)}

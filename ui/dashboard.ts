@@ -1,5 +1,5 @@
 import {icon,brand,btn} from "./icons"
-import {api,raster,esc,num,byId,html,date,palette,pct} from "./model"
+import {portable,api,raster,esc,num,byId,html,date,palette,pct} from "./model"
 import type {Catalog,WorldRow,Summary} from "./model"
 import {terrain} from "./terrain"
 import {chart,metricSelect} from "./charts"
@@ -9,7 +9,7 @@ type Page="home"|"archive"|"compare"
 export function header(page:Page,running:number){
  const link=(key:Page,label:string,ic:"Earth"|"ChartNoAxesCombined"|"Archive")=>`<a href="#${key}" class="${page===key?"current":""}">${icon(ic,17)}${label}</a>`
  return `<header class="topbar"><a href="#home" aria-label="Startseite">${brand}</a><nav>${link("home","Welten","Earth")}${link("compare","Vergleich","ChartNoAxesCombined")}${link("archive","Archiv","Archive")}</nav>
- <div class="topend"><span class="local"><i></i> Lokal · <span id="running-total">${running}</span> aktiv</span>${btn("stop","Power","Speichern und beenden","icon quiet")}</div></header>`
+ <div class="topend"><span class="local"><i></i> ${portable?"Im Browser":"Lokal"} · <span id="running-total">${running}</span> aktiv</span>${btn("stop","Power","Speichern und beenden","icon quiet")}</div></header>`
 }
 const cache=new Map<string,HTMLCanvasElement>()
 async function paint(el:HTMLCanvasElement){
@@ -75,7 +75,7 @@ export function dashboard(catalog:Catalog,page:Page,metric:Metric,chosen:Set<num
  const empty=page==="home"&&!list.length
  const hero=`<section class="hero"><div class="intro"><div class="eyebrow"><span></span> Labor für künstliches Leben</div>
  <h1>Deine erste Welt</h1><p>Beobachte, wie Menschen mit begrenztem Wissen überleben, voneinander lernen und ihre Umgebung verändern.</p>
- ${btn("create","Plus","Neue Welt","primary large")}<div class="legend-line">${icon("UsersRound",16)} 100 Menschen <span>·</span> ${icon("Map",16)} 512 × 512 Felder</div></div>
+ ${portable?`<div class="demo-actions">${btn("example","Play","Sofort beobachten","primary large")}${btn("create","Plus","Neue Welt","secondary large")}</div><a class="report-link" href="./bericht/">${icon("BookOpen",16)} Forschungsbericht öffnen</a>`:btn("create","Plus","Neue Welt","primary large")}<div class="legend-line">${icon("UsersRound",16)} 100 Menschen <span>·</span> ${icon("Map",16)} 512 × 512 Felder</div></div>
  <div class="sample"><canvas class="preview" data-n="512" data-seed="42"></canvas><div class="compass">N<span>↑</span></div>
  <label>${icon("Scan",15)} Kartenvorschau &nbsp; / &nbsp; Seed 42</label></div></section>
  <div class="intro-grid">
@@ -88,7 +88,7 @@ export function dashboard(catalog:Catalog,page:Page,metric:Metric,chosen:Set<num
  html("root",header(page,active)+`<main class="dashboard ${empty?"welcome":""}">
  ${empty?hero:head+(page==="compare"?comparison(catalog,metric,chosen):!list.length?`<div class="empty">${icon("Archive",34)}<h2>Das Archiv ist leer</h2><p>Archivierte Welten behalten alle Speicherstände und Berichte.</p></div>`:
  `<div class="filter"><span>${list.length} ${list.length===1?"Welt":"Welten"} · ${page==="home"?"Unabhängige Simulationen":"Nur lesbar, bis du sie reaktivierst"}</span>${filter}</div><section class="cards">${list.map(card).join("")}</section><p id="no-matches" hidden>Keine passende Welt gefunden.</p>`)}
- <footer class="identity"><span>${icon("Database",14)} Lokaler Speicher · SQLite</span><span>${esc(catalog.model)}</span></footer></main>`)
+ ${portable?`<div class="browser-note">${icon("Info",16)} <span>Die Simulation läuft auf diesem Gerät. Den Tab zum Weiterlaufen geöffnet lassen. Vor dem Schließen pausieren. Beim Löschen der Websitedaten gehen lokale Welten verloren.</span></div>`:""}<footer class="identity"><span>${icon("Database",14)} Lokaler Speicher · ${portable?'Browser<span class="offline-label"> · Offline bereit</span>':'SQLite'}</span>${portable?'<a class="report-link" href="./bericht/">Forschungsbericht</a>':""}<span>${esc(catalog.model)}</span></footer></main>`)
  previews()
  const search=byId<HTMLInputElement>("search-world")
  if(search)search.oninput=()=>{
