@@ -35,6 +35,14 @@ pub enum Request {
     Step {
         id: WorldId,
     },
+    Advance {
+        id: WorldId,
+        from: u64,
+        hours: u32,
+    },
+    Fingerprint {
+        id: WorldId,
+    },
     Save {
         id: WorldId,
         label: String,
@@ -147,7 +155,7 @@ pub fn handle(engine: &Engine, req: Request) -> Result<Output> {
             Output::json(json!({"id":engine.create(&name,parse_config(config)?)?}))
         }
         Rename { id, name } => {
-            db.rename(id, &name)?;
+            engine.rename(id, &name)?;
             Output::json(json!({"id":id}))
         }
         Archive { id, archived } => {
@@ -159,6 +167,10 @@ pub fn handle(engine: &Engine, req: Request) -> Result<Output> {
             Output::json(json!({"speed":speed}))
         }
         Step { id } => Output::json(json!({"tick":engine.step(id)?})),
+        Advance { id, from, hours } => Output::json(json!({"tick":engine.advance(id,from,hours)?})),
+        Fingerprint { id } => {
+            engine.access(id, |l| Output::json(crate::view::fingerprint(&l.state)))
+        }
         Save { id, label } => Output::json(json!({"save":engine.save(id,&label)?})),
         Saves { id } => Output::json(db.list_saves(id)?),
         Branch {

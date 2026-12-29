@@ -3,8 +3,56 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 pub const HOURS: u64 = 24;
-pub const FORMAT: u32 = 1;
-pub const MODEL: &str = "genesis-0.1.0";
+pub const FORMAT: u32 = 2;
+pub const MODEL: &str = "genesis-0.1.1";
+pub const LEGACY_MODEL: &str = "genesis-0.1.0";
+
+/// Numeric behavior is part of the model. Old worlds always retain the original
+/// platform-specific operations, even when branched on a newer installation.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum Arithmetic {
+    Native,
+    #[default]
+    Portable,
+}
+impl Arithmetic {
+    pub fn model(self) -> &'static str {
+        match self {
+            Self::Native => LEGACY_MODEL,
+            Self::Portable => MODEL,
+        }
+    }
+    pub fn format(self) -> u32 {
+        match self {
+            Self::Native => 1,
+            Self::Portable => FORMAT,
+        }
+    }
+    fn sine(self, x: f32) -> f32 {
+        match self {
+            Self::Native => x.sin(),
+            Self::Portable => libm::sinf(x),
+        }
+    }
+    pub fn power(self, base: f32, exponent: f32) -> f32 {
+        match self {
+            Self::Native => base.powf(exponent),
+            Self::Portable => libm::powf(base, exponent),
+        }
+    }
+}
+
+// Binary format 1 had no leading arithmetic tag. Retain its exact byte stream
+// for existing digests. Packed::decode injects the absent variant before reading.
+// JSON always names the arithmetic explicitly, including for historic experiments.
+fn encode_arithmetic<S: serde::Serializer>(a: &Arithmetic, s: S) -> Result<S::Ok, S::Error> {
+    if !s.is_human_readable() && *a == Arithmetic::Native {
+        s.serialize_unit()
+    } else {
+        a.serialize(s)
+    }
+}
 
 /// Bounds for founders. Descendants inherit dispositions, never memories.
 pub fn defaults() -> BTreeMap<String, [f32; 2]> {
@@ -41,6 +89,8 @@ pub fn defaults() -> BTreeMap<String, [f32; 2]> {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
+    #[serde(serialize_with = "encode_arithmetic")]
+    pub arithmetic: Arithmetic,
     pub seed: u64,
     pub size: usize,
     pub population: usize,
@@ -63,6 +113,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
+            arithmetic: Arithmetic::Portable,
             seed: 42,
             size: 512,
             population: 100,
@@ -163,7 +214,9 @@ impl Calendar {
     pub fn at(tick: u64, c: &Config) -> Self {
         let hour = tick % HOURS;
         let phase = (tick % c.year()) as f32 / c.year() as f32;
-        let sunlight = ((hour as f32 - 6.) * std::f32::consts::TAU / 24.).sin();
+        let sunlight = c
+            .arithmetic
+            .sine((hour as f32 - 6.) * std::f32::consts::TAU / 24.);
         Self {
             tick,
             year: tick / c.year() + 1,
@@ -171,7 +224,7 @@ impl Calendar {
             hour,
             season: (phase * 4.) as usize,
             light: (sunlight + 0.18).clamp(0., 1.),
-            seasonal: ((phase - 0.125) * std::f32::consts::TAU).sin(),
+            seasonal: c.arithmetic.sine((phase - 0.125) * std::f32::consts::TAU),
         }
     }
 }

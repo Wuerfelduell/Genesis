@@ -1,20 +1,6 @@
-import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
-const bytes=readFileSync("target/wasm32-unknown-unknown/release/genesis.wasm");
-const {instance,module}=await WebAssembly.instantiate(bytes);
-assert.deepEqual(WebAssembly.Module.imports(module),[]);
-const k=instance.exports, enc=new TextEncoder(),dec=new TextDecoder();
-function invoke(data,raw=false){
- const binary=data instanceof Uint8Array;
- const input=binary?data:enc.encode(JSON.stringify(data));
- const ptr=k.reserve(input.length);
- new Uint8Array(k.memory.buffer,ptr,input.length).set(input);
- const code=k.execute(binary?1:0);
- const out=new Uint8Array(k.memory.buffer,k.result_ptr(),k.result_size());
- if(code)throw new Error(dec.decode(out));
- return raw?out.slice():JSON.parse(dec.decode(out));
-}
-const initial=invoke({op:"init",config:{seed:"42"}});
+import {invoke} from "./wasm-driver.mjs";
+const initial=invoke({op:"init",config:{seed:"42",arithmetic:"native"}});
 assert.equal(initial.summary.alive,100);
 assert.equal(invoke({op:"raster"},true).length,512*512*8);
 const end=()=>invoke({op:"export",format:"json"});
@@ -35,3 +21,17 @@ assert.equal(before,end().state_hash);
 checkpoint[68]^=1;assert.throws(()=>invoke(checkpoint));
 assert.throws(()=>invoke({op:"init",config:{size:2}}));
 console.log(proof);
+
+// Current model, with the same test performed after the old-browser compatibility path.
+const v2=invoke({op:"init",config:{seed:"42"}});
+assert.equal(v2.model,"genesis-0.1.1");
+assert.equal(v2.format,2);
+step(24);
+assert.equal(end().state_hash,"bc8ca8e608950b410cd8410deb8d3f561c9c0fa8dc7a5c9594d1a49d1747dfee");
+const saved=invoke({op:"pack"},true);
+step(144);
+assert.equal(end().state_hash,"0753416b458d0b38715bb95bfc35a0abee51cd1e8132c0aeac786b4041a03d36");
+invoke(saved);
+step(144);
+assert.equal(end().state_hash,"0753416b458d0b38715bb95bfc35a0abee51cd1e8132c0aeac786b4041a03d36");
+console.log("Aktuelles Modell ab h 24 fortgesetzt und in h 168 geprüft.");

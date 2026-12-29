@@ -1,5 +1,5 @@
 use crate::{
-    config::{Config, FORMAT, MODEL},
+    config::{Arithmetic, Config, FORMAT, LEGACY_MODEL, MODEL},
     observer::{Buffer, Entry, Report, State, Summary, period_bounds},
     world::World,
 };
@@ -71,8 +71,8 @@ fn save_tx(
             state.world.tick,
             kind,
             label,
-            FORMAT,
-            MODEL,
+            state.world.config.arithmetic.format(),
+            state.world.config.arithmetic.model(),
             p.hash,
             p.bytes
         ],
@@ -132,7 +132,12 @@ impl Store {
         let mut rows = q.query([])?;
         let mut list = Vec::new();
         while let Some(r) = rows.next()? {
-            let config: Config = serde_json::from_str(r.get_ref(2)?.as_str()?)?;
+            let raw: serde_json::Value = serde_json::from_str(r.get_ref(2)?.as_str()?)?;
+            let legacy = raw.get("arithmetic").is_none();
+            let mut config: Config = serde_json::from_value(raw)?;
+            if legacy {
+                config.arithmetic = Arithmetic::Native;
+            }
             let seed = config.seed.to_string();
             list.push(Catalog {
                 id: r.get(0)?,
@@ -258,10 +263,15 @@ impl Store {
             bail!("Welt oder Spielstand wurde nicht gefunden");
         };
         ensure!(
-            format == FORMAT && model == MODEL,
+            (format == FORMAT && model == MODEL) || (format == 1 && model == LEGACY_MODEL),
             "Spielstand erfordert Modell {model}, Format {format}"
         );
-        Ok((Packed { bytes, hash }.decode()?, archived))
+        let state = Packed { bytes, hash }.decode()?;
+        ensure!(
+            state.world.config.arithmetic.model() == model,
+            "Falsche Modellkennung"
+        );
+        Ok((state, archived))
     }
     pub fn branch(
         &self,

@@ -1,5 +1,6 @@
 {
   "title": "E03 · Ressourcen, Sichtweite und die erste Woche",
+  "base": { "arithmetic": "native" },
   "hours": 168,
   "seeds": [
     7,

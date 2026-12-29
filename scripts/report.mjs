@@ -1,5 +1,6 @@
 // An offline, portable report. Inputs are the curated evidence and E01's initial terrain.
 import {build} from "esbuild";
+import {frontendComment} from "./notices.mjs";
 import {readFileSync,writeFileSync,mkdirSync,mkdtempSync,unlinkSync,rmdirSync} from "node:fs";
 import {resolve,dirname,join} from "node:path";
 import {tmpdir} from "node:os";
@@ -18,7 +19,7 @@ rmdirSync(atlas);
 if(!raw||Buffer.from(raw,"base64").length!==size*size*8)throw Error("Falsches Kartenformat");
 const result=await build({entryPoints:["ui/report.ts"],outfile:"bericht.js",bundle:true,write:false,
    target:"es2022",charset:"utf8",minify:true,legalComments:"inline",loader:{".woff2":"dataurl"}});
-const script=result.outputFiles.find(f=>f.path.endsWith(".js")).text;
+const script=result.outputFiles.find(f=>f.path.endsWith(".js")).text+"\n"+frontendComment();
 const css=result.outputFiles.find(f=>f.path.endsWith(".css")).text;
 const page=['<!doctype html><html lang="de"><head><meta charset="utf-8">',
  '<meta name="viewport" content="width=device-width, initial-scale=1">',

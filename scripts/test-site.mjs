@@ -1,26 +1,14 @@
 import {chromium,webkit,expect} from "@playwright/test";
-import {createServer} from "node:http";
+import {serveSite} from "./serve-site.mjs";
 import {readFile,mkdir} from "node:fs/promises";
-import {extname} from "node:path";
-import {once} from "node:events";
+
+
 import assert from "node:assert/strict";
 
 const output="artifacts/site-check";
 await mkdir(output,{recursive:true});
-const server=createServer(async(req,res)=>{
- const url=new URL(req.url,"http://127.0.0.1");
- let file=url.pathname.replace(/^\/Genesis\//,"");
- if(!file||file.endsWith("/"))file+="index.html";
- if(!/^[a-zA-Z0-9._/-]+$/.test(file)||file.includes("..")||file.startsWith("/")){res.writeHead(400);res.end();return}
- try{
- const bytes=await readFile("artifacts/site/"+file);
- res.writeHead(200,{"Content-Type":{".js":"text/javascript",".wasm":"application/wasm",".css":"text/css",".html":"text/html; charset=utf-8"}[extname(file)]||"application/octet-stream"});
- res.end(bytes)
- }catch{res.writeHead(404);res.end()}
-});
-server.listen(0,"127.0.0.1");
-await once(server,"listening");
-const base=process.argv[2]||"http://127.0.0.1:"+server.address().port+"/Genesis/";
+const {server,base:local}=await serveSite();
+const base=process.argv[2]||local;
 const browser=process.env.GENESIS_BROWSER==="webkit"?await webkit.launch():await chromium.launch({channel:process.env.GENESIS_BROWSER||"chrome"});
 const mobile={viewport:{width:390,height:844},isMobile:true,hasTouch:true};
 const errors=[];

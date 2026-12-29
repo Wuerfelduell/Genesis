@@ -69,7 +69,7 @@ export function createDialog(c:Config,done:(id:number)=>Promise<void>){
     if(a>b)throw Error(traits[key]+" – untere Grenze liegt über der oberen.")
     custom[key]=[a,b]
   }
-  const config={...fields(d,[...initial,...simulation,...climate]),seed:d.get("seed"),ranges:custom}
+  const config={...fields(d,[...initial,...simulation,...climate]),seed:d.get("seed"),ranges:custom,arithmetic:c.arithmetic}
   const {id}=await api<{id:number}>("create",{name:d.get("name"),config})
   await done(id)
  },"wide")

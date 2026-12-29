@@ -1,7 +1,6 @@
 //! Reusable scientific exports for CLI and interactive sessions.
 use crate::{
     analysis::ANALYSIS,
-    config::MODEL,
     observer::State,
     person::{Action, name},
 };
@@ -32,7 +31,7 @@ pub fn results(s: &State) -> Value {
             }
         }
     }
-    json!({"model":MODEL,"analysis_version":ANALYSIS,"state_hash":w.digest(),"config":w.config,"seed":w.config.seed.to_string(),
+    json!({"model":w.config.arithmetic.model(),"analysis_version":ANALYSIS,"state_hash":w.digest(),"config":w.config,"seed":w.config.seed.to_string(),
         "summary":s.summary(),"extinct_at":w.extinct_at,"peak":o.peak,"peak_generation":o.peak_generation,"person_hours":o.person_hours,
         "first":o.first,"events":o.next_event-1,"causes":o.causes,"counts":o.counts,"lives":o.lives.values().collect::<Vec<_>>(),
         "survivors":survivors,"findings":a.first,"pairs":pairs,"reciprocal_gifts":mutual,"repeated_exchange":repeated,"sustained_joint":cooperation,

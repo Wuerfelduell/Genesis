@@ -88,8 +88,11 @@ enum Command {
         /// Zusätzlich eine im Dashboard fortsetzbare Datenbank erzeugen
         #[arg(long, requires = "out")]
         sqlite: bool,
-        #[arg(long, value_delimiter = ',')]
+        #[arg(long, value_delimiter = ',', requires = "out")]
         snapshots: Vec<u64>,
+        /// Plattformrechnung der ursprünglichen E01–E04-Reihe für alte Vergleichsläufe
+        #[arg(long)]
+        legacy_math: bool,
     },
     /// Gepaarte Versuche aus einem JSON-Plan
     Experiment {
@@ -178,6 +181,7 @@ fn main() -> Result<()> {
             out,
             sqlite,
             snapshots,
+            legacy_math,
         } => {
             use genesis::experiment::{Job, RunRow, run};
             let mut cfg = if let Some(path) = config {
@@ -197,6 +201,9 @@ fn main() -> Result<()> {
             }
             if let Some(size) = size {
                 cfg["size"] = size.into();
+            }
+            if legacy_math {
+                cfg["arithmetic"] = "native".into();
             }
             if let Some(population) = population {
                 cfg["population"] = population.into();

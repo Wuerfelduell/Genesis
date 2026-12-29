@@ -81,7 +81,7 @@ async function handle(op:string,args:Params){
  if(op==="catalog"){
     defaults??=(utility??=new Endpoint()).ask<Config>("defaults",{})
     const worlds=(await db.listWorlds()).map(w=>({...w,...active.get(w.id)?.status}))
-    return {worlds,model:"genesis-0.1.0",defaults:await defaults}
+    return {worlds,model:"genesis-0.1.1",defaults:await defaults}
  }
  if(op==="stop"){
     await Promise.all([...active].map(([id,w])=>w.ask("shutdown",{id})))

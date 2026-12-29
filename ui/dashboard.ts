@@ -78,17 +78,18 @@ export function dashboard(catalog:Catalog,page:Page,metric:Metric,chosen:Set<num
  ${portable?`<div class="demo-actions">${btn("example","Play","Sofort beobachten","primary large")}${btn("create","Plus","Neue Welt","secondary large")}</div><a class="report-link" href="./bericht/">${icon("BookOpen",16)} Forschungsbericht öffnen</a>`:btn("create","Plus","Neue Welt","primary large")}<div class="legend-line">${icon("UsersRound",16)} 100 Menschen <span>·</span> ${icon("Map",16)} 512 × 512 Felder</div></div>
  <div class="sample"><canvas class="preview" data-n="512" data-seed="42"></canvas><div class="compass">N<span>↑</span></div>
  <label>${icon("Scan",15)} Kartenvorschau &nbsp; / &nbsp; Seed 42</label></div></section>
+ <div class="import-row">${btn("import","ArchiveRestore","Welt einlesen","quiet")}</div>
  <div class="intro-grid">
  <div>${icon("Orbit",26)}<h3>Parallel simulieren</h3><p>Wechsle die Welt, während die anderen unabhängig weiterlaufen.</p></div>
  <div>${icon("GitBranch",26)}<h3>Verläufe verzweigen</h3><p>Verändere einen Parameter und vergleiche die Folgen ab derselben Stunde.</p></div>
  <div>${icon("FlaskConical",26)}<h3>Muster untersuchen</h3><p>Prüfe Beobachtungen in der Chronik und exportiere die Messwerte.</p></div></div>`
  const head=`<div class="section-head"><div><div class="eyebrow">${page==="compare"?"Forschung":"Simulationsbibliothek"}</div><h1>${page==="home"?"Meine Welten":page==="archive"?"Archiv":"Welten vergleichen"}</h1></div>
- ${page==="home"?btn("create","Plus","Neue Welt","primary large"):""}</div>`
+ ${page==="home"?`<div class="world-actions">${btn("import","ArchiveRestore","Welt einlesen","secondary")}${btn("create","Plus","Neue Welt","primary large")}</div>`:""}</div>`
  const filter=`<label class="search">${icon("Search",17)}<input type="search" id="search-world" placeholder="Welt oder Seed suchen" aria-label="Welt oder Seed suchen"></label>`
  html("root",header(page,active)+`<main class="dashboard ${empty?"welcome":""}">
  ${empty?hero:head+(page==="compare"?comparison(catalog,metric,chosen):!list.length?`<div class="empty">${icon("Archive",34)}<h2>Das Archiv ist leer</h2><p>Archivierte Welten behalten alle Speicherstände und Berichte.</p></div>`:
  `<div class="filter"><span>${list.length} ${list.length===1?"Welt":"Welten"} · ${page==="home"?"Unabhängige Simulationen":"Nur lesbar, bis du sie reaktivierst"}</span>${filter}</div><section class="cards">${list.map(card).join("")}</section><p id="no-matches" hidden>Keine passende Welt gefunden.</p>`)}
- ${portable?`<div class="browser-note">${icon("Info",16)} <span>Die Simulation läuft auf diesem Gerät. Den Tab zum Weiterlaufen geöffnet lassen. Vor dem Schließen pausieren. Beim Löschen der Websitedaten gehen lokale Welten verloren.</span></div>`:""}<footer class="identity"><span>${icon("Database",14)} Lokaler Speicher · ${portable?'Browser<span class="offline-label"> · Offline bereit</span>':'SQLite'}</span>${portable?'<a class="report-link" href="./bericht/">Forschungsbericht</a>':""}<span>${esc(catalog.model)}</span></footer></main>`)
+ ${portable?`<div class="browser-note">${icon("Info",16)} <span>Die Simulation läuft auf diesem Gerät. Den Tab zum Weiterlaufen geöffnet lassen. Vor dem Schließen pausieren. Beim Löschen der Websitedaten gehen lokale Welten verloren.</span></div>`:""}<footer class="identity"><span>${icon("Database",14)} Lokaler Speicher · ${portable?'Browser<span class="offline-label"> · Offline bereit</span>':'SQLite'}</span>${portable?'<a class="report-link" href="./bericht/">Forschungsbericht</a><a class="report-link" href="./lizenzen.txt">Lizenzen</a>':""}<span>${esc(catalog.model)}</span></footer></main>`)
  previews()
  const search=byId<HTMLInputElement>("search-world")
  if(search)search.oninput=()=>{

@@ -1,4 +1,5 @@
 import "./style.css"
+import {importDialog,exportWorld} from "./transfer"
 import {guest,portable,api,byId,html,layers,hints,esc,num,qs,time,seasons,download} from "./model"
 import type {WorldRow,Catalog,Frame,Entry,Report,Analysis,Save,Summary} from "./model"
 import {btn,brand,icon,logo} from "./icons"
@@ -196,6 +197,7 @@ async function act(button:HTMLElement){
     return
  }
  if(a==="create"){createDialog(catalog.defaults,afterCreate);return}
+ if(a==="import"&&!guest){importDialog(afterCreate);return}
  if(a==="stop"){
     confirmDialog("GENESIS beenden","Alle laufenden Welten werden gespeichert und pausiert. Danach kannst du den Tab schließen.","Speichern und beenden",async()=>{
         await api("stop");ended=true;root.innerHTML=`<div class="empty ended">${brand}<h2>Alle Welten gespeichert</h2><p>Du kannst den Tab jetzt schließen. ${portable?"Lade die Seite zum Fortsetzen neu.":"Starte GENESIS zum Fortsetzen erneut."}</p></div>`
@@ -205,6 +207,7 @@ async function act(button:HTMLElement){
  if(!w)return
  const id=w.id
  if(a==="mobile"&&!guest&&!portable){await shareDialog(w);return}
+ if(a==="transfer"&&!guest){await exportWorld(w);return}
  if(a==="archive"){
     confirmDialog("Welt archivieren",w.name+" wird gespeichert und pausiert. Du kannst sie im Archiv jederzeit reaktivieren.","Archivieren",async()=>{await api("archive",{id,archived:true});await route()});return
  }

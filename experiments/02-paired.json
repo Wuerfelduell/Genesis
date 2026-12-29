@@ -1,5 +1,6 @@
 {
   "title": "E02 · Andere Seeds und gepaarte Varianten",
+  "base": { "arithmetic": "native" },
   "hours": 115200,
   "seeds": [
     7,

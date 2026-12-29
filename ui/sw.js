@@ -7,6 +7,7 @@ const cacheName = prefix + version;
 const files = [
     "./",
     "./bericht/",
+    "./lizenzen.txt",
     ...["app.js", "app.css", "worker.js", "genesis.wasm"].map(file => "./" + file + "?v=" + version)
 ].map(file => new URL(file, scope).href);
 

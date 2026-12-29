@@ -9,7 +9,7 @@ use anyhow::{Context, Result, ensure};
 use std::{
     collections::BTreeMap,
     sync::{
-        Arc, Mutex,
+        Arc, Mutex, RwLock, RwLockReadGuard,
         atomic::{AtomicBool, Ordering},
     },
     thread,
@@ -75,6 +75,9 @@ type Session = Arc<Mutex<Live>>;
 pub struct Engine {
     pub db: Store,
     pool: Arc<Mutex<BTreeMap<WorldId, Session>>>,
+    // Commands share this read lock. A shutdown excludes new mutations until
+    // every dirty world has been checkpointed or a recoverable error is reported.
+    commands: Arc<RwLock<()>>,
     pub closing: Arc<AtomicBool>,
 }
 fn poisoned<T>(_: std::sync::PoisonError<T>) -> anyhow::Error {
@@ -85,8 +88,17 @@ impl Engine {
         Self {
             db,
             pool: Default::default(),
+            commands: Default::default(),
             closing: Default::default(),
         }
+    }
+    fn command(&self) -> Result<RwLockReadGuard<'_, ()>> {
+        let guard = self.commands.read().map_err(poisoned)?;
+        ensure!(
+            !self.closing.load(Ordering::Acquire),
+            "GENESIS wird beendet"
+        );
+        Ok(guard)
     }
     fn attach(&self, id: WorldId) -> Result<Session> {
         let mut pool = self.pool.lock().map_err(poisoned)?;
@@ -154,8 +166,13 @@ impl Engine {
         Ok(rows)
     }
     pub fn create(&self, name: &str, c: Config) -> Result<WorldId> {
+        let _command = self.command()?;
         let (id, _) = self.db.create(name, c)?;
         Ok(id)
+    }
+    pub fn rename(&self, id: WorldId, name: &str) -> Result<()> {
+        let _command = self.command()?;
+        self.db.rename(id, name)
     }
     pub fn branch(
         &self,
@@ -164,6 +181,7 @@ impl Engine {
         name: &str,
         changes: &serde_json::Value,
     ) -> Result<WorldId> {
+        let _command = self.command()?;
         // A historical checkpoint can be recovered independently of a damaged newest save.
         if save.is_some() {
             return self.db.branch(id, save, name, changes).map(|(new, _)| new);
@@ -177,12 +195,14 @@ impl Engine {
         Ok(new)
     }
     pub fn save(&self, id: WorldId, label: &str) -> Result<i64> {
+        let _command = self.command()?;
         let s = self.attach(id)?;
         let mut live = s.lock().map_err(poisoned)?;
         ensure!(!live.archived, "Archivierte Welt bitte zuerst reaktivieren");
         live.persist(&self.db, id, "manual", label)
     }
     pub fn step(&self, id: WorldId) -> Result<u64> {
+        let _command = self.command()?;
         let s = self.attach(id)?;
         let mut live = s.lock().map_err(poisoned)?;
         ensure!(
@@ -194,7 +214,31 @@ impl Engine {
         live.pause(&self.db, id)?;
         Ok(live.state.world.tick)
     }
+    /// Bounded chunks for a client-driven, cancelable reconstruction. A stale
+    /// or retried command cannot advance the same segment a second time.
+    pub fn advance(&self, id: WorldId, from: u64, hours: u32) -> Result<u64> {
+        let _command = self.command()?;
+        ensure!(
+            (1..=128).contains(&hours),
+            "Abschnitt muss 1 bis 128 Stunden lang sein"
+        );
+        let s = self.attach(id)?;
+        let mut live = s.lock().map_err(poisoned)?;
+        ensure!(
+            !live.archived && live.speed == 0 && live.state.world.tick == from,
+            "Stand der Welt hat sich geändert"
+        );
+        live.touched = Instant::now();
+        for _ in 0..hours {
+            if let Err(e) = live.step(&self.db, id) {
+                live.error = Some(format!("Speichern fehlgeschlagen: {e}"));
+                return Err(e);
+            }
+        }
+        Ok(live.state.world.tick)
+    }
     pub fn archive(&self, id: WorldId, value: bool) -> Result<()> {
+        let _command = self.command()?;
         let s = self.attach(id)?;
         let mut live = s.lock().map_err(poisoned)?;
         live.pause(&self.db, id)?;
@@ -203,6 +247,7 @@ impl Engine {
         Ok(())
     }
     pub fn speed(&self, id: WorldId, speed: i32) -> Result<()> {
+        let _command = self.command()?;
         ensure!(
             matches!(speed, -1 | 0 | 1 | 5 | 20 | 100),
             "Geschwindigkeit muss −1, 0, 1, 5, 20 oder 100 sein"
@@ -288,13 +333,14 @@ impl Engine {
         }
     }
     pub fn shutdown(&self) -> Result<()> {
-        self.closing.store(true, Ordering::Release);
+        let _exclusive = self.commands.write().map_err(poisoned)?;
         let all = self.pool.lock().map_err(poisoned)?.clone();
         let mut errors = Vec::new();
         for (id, s) in all {
             match s.lock() {
                 Ok(mut live) => {
                     if let Err(e) = live.pause(&self.db, id) {
+                        live.error = Some(format!("Speichern fehlgeschlagen: {e}"));
                         errors.push(format!("{id}: {e}"));
                     }
                 }
@@ -306,12 +352,66 @@ impl Engine {
             "Nicht gespeicherte Welten: {}",
             errors.join(", ")
         );
+        self.closing.store(true, Ordering::Release);
         Ok(())
     }
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn replay_chunks_reject_stale_requests_and_respect_archives() -> Result<()> {
+        let engine = Engine::new(Store::open(":memory:")?);
+        let id = engine.create(
+            "Probe",
+            Config {
+                size: 32,
+                population: 4,
+                autosave: 12,
+                ..Default::default()
+            },
+        )?;
+        assert!(engine.advance(id, 0, 129).is_err());
+        assert_eq!(engine.advance(id, 0, 25)?, 25);
+        assert!(engine.advance(id, 0, 25).is_err());
+        assert_eq!(engine.db.load(id, None)?.0.world.tick, 24);
+        engine.archive(id, true)?;
+        assert_eq!(engine.db.load(id, None)?.0.world.tick, 25);
+        assert!(engine.advance(id, 25, 1).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn failed_shutdown_keeps_dirty_world_open_for_retry() -> Result<()> {
+        let engine = Engine::new(Store::open(":memory:")?);
+        let id = engine.create(
+            "Probe",
+            Config {
+                size: 32,
+                population: 5,
+                ..Default::default()
+            },
+        )?;
+        let session = engine.attach(id)?;
+        session.lock().unwrap().step(&engine.db, id)?;
+        // Model a rejected DB update without touching a real user database.
+        engine.db.archive(id, true)?;
+        assert!(engine.shutdown().is_err());
+        assert!(!engine.closing.load(Ordering::Acquire));
+        drop(session);
+        engine.prune(Duration::ZERO)?;
+        engine.access(id, |l| {
+            assert!(l.dirty && l.error.is_some());
+            assert_eq!(l.state.world.tick, 1);
+            Ok(())
+        })?;
+        engine.db.archive(id, false)?;
+        engine.shutdown()?;
+        assert_eq!(engine.db.load(id, None)?.0.world.tick, 1);
+        assert!(engine.step(id).is_err());
+        Ok(())
+    }
+
     #[test]
     fn history_reads_do_not_pin_dormant_worlds() {
         let engine = Engine::new(Store::open(":memory:").unwrap());

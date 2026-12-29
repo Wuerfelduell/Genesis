@@ -2,7 +2,7 @@
 //! before calling another export. There is no DOM, host clock, entropy or network import.
 use crate::{
     codec::{Packed, intervene},
-    config::{Config, FORMAT, MODEL},
+    config::Config,
     observer::{Buffer, State, Summary, period_bounds},
     research,
     terrain::Terrain,
@@ -114,8 +114,8 @@ impl Kernel {
             "init" | "meta" => send(Metadata {
                 config: &s.world.config,
                 seed: s.world.config.seed.to_string(),
-                model: MODEL,
-                format: FORMAT,
+                model: s.world.config.arithmetic.model(),
+                format: s.world.config.arithmetic.format(),
                 summary: s.summary(),
             }),
             "intervene" => {
@@ -144,6 +144,7 @@ impl Kernel {
                 v["person"].as_u64(),
                 serde_json::from_value(v["cell"].clone())?,
             )?),
+            "fingerprint" => send(view::fingerprint(s)),
             "raster" => Ok(s.world.map.raster()),
             "analysis" => send(view::analysis(
                 s,

@@ -8,7 +8,10 @@ use std::{
     fs::OpenOptions,
     path::Path,
     process::Command,
-    sync::{Arc, atomic::Ordering},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
     thread,
     time::{Duration, Instant},
 };
@@ -154,7 +157,8 @@ pub fn serve(db: &Path, port: u16, open: bool) -> Result<()> {
         "GENESIS · {url}\nDatenbank: {}\nZum Speichern und Beenden Strg+C drücken.",
         db.display()
     );
-    let stop = engine.closing.clone();
+    let requested = Arc::new(AtomicBool::new(false));
+    let stop = requested.clone();
     ctrlc::set_handler(move || stop.store(true, Ordering::Release))?;
     let mut workers = Vec::new();
     for _ in 0..4 {
@@ -181,6 +185,13 @@ pub fn serve(db: &Path, port: u16, open: bool) -> Result<()> {
     let mut last = Instant::now();
     while !engine.closing.load(Ordering::Acquire) {
         thread::sleep(Duration::from_millis(125));
+        if requested.swap(false, Ordering::AcqRel)
+            && let Err(error) = engine.shutdown()
+        {
+            eprintln!(
+                "{error}\nGENESIS bleibt geöffnet. Speicher prüfen und Strg+C erneut drücken."
+            );
+        }
         if last.elapsed() >= Duration::from_secs(10) {
             engine.prune(Duration::from_secs(45))?;
             last = Instant::now();

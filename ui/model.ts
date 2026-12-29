@@ -1,5 +1,6 @@
 export type Values=Record<string,number>
 export interface Config {
+ arithmetic?:"native"|"portable";
  seed:string|number; size:number; population:number; resources:number; shore_bias:number; climate:number;rainfall:number;
  memory:number;communication:boolean;learning:number;inheritance:number;mutation:number;vision:number;hearing:number;
  planning:number;days_per_year:number;autosave:number;ranges:Record<string,[number,number]>

@@ -1,5 +1,6 @@
 {
   "title": "E01 · Erster ungestörter Verlauf",
+  "base": { "arithmetic": "native" },
   "hours": 115200,
   "seeds": [
     42

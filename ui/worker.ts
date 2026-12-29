@@ -11,6 +11,7 @@ type Wasm = {
   result_size:()=>number
 }
 type RequestData={
+ from:number;hours:number
  id:number;save:number;name:string;label:string;config:Config;changes:unknown;archived:boolean;speed:number
  period:string;at:number|null;format:string;filter?:db.EventFilter;limit?:number;entire?:boolean;kind?:string;before?:number
 }
@@ -96,9 +97,9 @@ function failure(e:unknown){
 }
 function schedule(){
  if(!speed)return
- timer=setTimeout(()=>{
+ const token=timer=setTimeout(()=>{
    pending=pending.then(async()=>{
-      if(!speed)return
+      if(!speed||timer!==token)return
       try{
         const start=performance.now()
         do{
@@ -119,7 +120,7 @@ async function request(op:string,args:RequestData):Promise<unknown>{
  if(op==="create"||op==="branch")return init(args,op==="branch")
  await load(args.id)
  const id=args.id
- if(world.archived&&["speed","step","save"].includes(op))throw Error("Welt ist archiviert.")
+ if(world.archived&&["speed","step","save","advance"].includes(op))throw Error("Welt ist archiviert.")
  switch(op){
   case "shutdown":await pause();return {stopped:true}
   case "mark":
@@ -142,6 +143,15 @@ async function request(op:string,args:RequestData):Promise<unknown>{
   case "step":
     if(speed)throw Error("Bitte zuerst pausieren.")
     await step(1);await pause();return {tick}
+  case "advance":{
+    if(speed||args.from!==tick)throw Error("Stand der Welt hat sich geändert.")
+    if(!Number.isInteger(args.hours)||args.hours<1||args.hours>128)throw Error("Ungültige Stundenzahl.")
+    const goal=tick+args.hours
+    while(tick<goal)await step(Math.min(64,goal-tick,world.config.autosave-tick%world.config.autosave))
+    publish()
+    return {tick}
+  }
+  case "fingerprint":return call({op})
   case "save":return {save:await store("manual",args.label)}
   case "frame":return {...call<object>({...args,op}),...state()}
   case "raster":case "export":return call({...args,op},true)

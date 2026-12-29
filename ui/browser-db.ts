@@ -51,7 +51,8 @@ export async function updateWorld(world:BrowserWorld){
  const store=tx.objectStore("worlds")
  const actual=await read(store.get(world.id))
  if(actual?.latest!==world.latest)throw Error("Stand in anderem Tab geändert. Seite neu laden.")
- store.put(world)
+ // Renaming a running world must not write an uncommitted summary over a saved tick.
+ store.put({...actual, name:world.name,archived:world.archived,changed:utc()})
  await complete(tx)
 }
 export async function listSaves(id:number):Promise<LocalSave[]>{
@@ -63,7 +64,8 @@ export async function packed(world:number,save:number):Promise<Uint8Array>{
  const t=db.transaction(["saves","states"])
  const info:LocalSave=await read(t.objectStore("saves").get(save))
  if(!info||info.world!==world)throw Error("Speicherstand wurde nicht gefunden.")
- if(info.model!=="genesis-0.1.0"||info.format!==1)throw Error("Der Stand benötigt eine andere Modellversion.")
+ const supported=info.model==="genesis-0.1.0"&&info.format===1 || info.model==="genesis-0.1.1"&&info.format===2
+ if(!supported)throw Error("Der Stand benötigt eine andere Modellversion.")
  const bytes:Uint8Array=await read(t.objectStore("states").get(save))
  if(!bytes||new TextDecoder().decode(bytes.subarray(0,64))!==info.hash)throw Error("Fehlender oder beschädigter Speicherstand.")
  return bytes

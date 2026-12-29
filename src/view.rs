@@ -3,6 +3,11 @@ use crate::{config::Config, observer::State, person::Id};
 use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
+/// A small, verifiable receipt. No arbitrary binary state is accepted through HTTP.
+pub fn fingerprint(state: &State) -> Value {
+    json!({"model":state.world.config.arithmetic.model(),"tick":state.world.tick,
+            "events":state.observer.next_event-1,"hash":state.world.digest()})
+}
 pub fn parse_config(mut raw: Value) -> Result<Config> {
     if let Some(seed) = raw.get("seed").and_then(Value::as_str) {
         let number = seed

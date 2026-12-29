@@ -14,7 +14,7 @@ const accordion=(id:string,label:string,content:string,count?:number,open=false)
 export function overview(w:WorldRow,f:Frame,points:Summary[]){
  const s=f.summary,t=s.totals
  return `<div class="panel-title"><div><div class="eyebrow">Welt #${w.id}</div><h2>${esc(w.name)}</h2></div>${btn("rename","Pencil","Umbenennen","icon quiet")}</div>
- <div class="note seed">Seed ${w.seed} · ${w.config.size} × ${w.config.size} Felder</div>
+ <div class="note seed">Seed ${w.seed} · ${w.config.size} × ${w.config.size} Felder · ${w.config.arithmetic==="portable"?"Modell 0.1.1":"Modell 0.1.0"}</div>
  ${w.parent?`<a href="#world/${w.parent}" class="parent">${icon("GitBranch",15)} Abzweig von #${w.parent} · Stunde ${w.fork_tick}</a>`:""}
  ${f.extinct_at!==null?`<div class="alert">${icon("Info")}<div>${f.extinct_at===0?"Ohne Startbevölkerung":"Ausgestorben in Stunde "+f.extinct_at}. Die Umwelt bleibt aktiv.</div></div>`:""}
  <section class="summarybox"><div class="row"><div><div class="micro">Bevölkerung</div><strong class="big">${num(s.alive)}</strong> <span class="note">/ ${num(w.config.population)} gestartet</span></div>
@@ -150,6 +150,8 @@ export function chronicle(w:WorldRow,r:Report,events:Entry[],kind:string,period:
 }
 export function savesPanel(w:WorldRow,saves:Save[]){
  return `${heading("Save","Speicherstände")}${!w.archived?btn("save","Plus","Momentaufnahme","primary full"):""}
+ ${btn("transfer","Download","Welt übertragen","secondary full transfer-button")}
+ <p class="note">Speichert Startwerte, Abzweige, manuelle Stände und Prüfsumme als kleine Datei. Auf einem anderen Gerät über „Welt einlesen“ nachrechnen.</p>
  ${none("Jeder Stand kann als eigener Zweig fortgesetzt werden. Acht automatische Stände, der letzte Pausenstand und alle manuellen Stände bleiben erhalten.")}
  ${saves.map(s=>`<div class="record saveitem"><div class="row"><small>${date(s.tick,w.config)}</small><small>${bytes(s.size)}</small></div><h4>${esc(s.label)}</h4>
  <small>${esc(s.created)} UTC · #${s.id}</small>

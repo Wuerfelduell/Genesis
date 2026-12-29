@@ -306,7 +306,9 @@ pub fn remembered(p: &Person, view: &View, c: &Config, options: &mut Vec<Choice>
             if d > c.planning as f32 * p.genome.speed + 1. {
                 continue;
             }
-            let confidence = place.confidence.powf(0.5 + p.genome.uncertainty);
+            let confidence = c
+                .arithmetic
+                .power(place.confidence, 0.5 + p.genome.uncertainty);
             let drive = (need + 0.1 * p.genome.patience + 0.012 * d) * 1.48 * confidence;
             let cost = d * (0.016 + 0.009 * (1. - p.genome.risk));
             if drive - cost > best_score {

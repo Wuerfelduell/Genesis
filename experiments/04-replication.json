@@ -1,5 +1,6 @@
 {
   "title": "E04 · Replikation und Kontrolle ohne Lernen",
+  "base": { "arithmetic": "native" },
   "hours": 115200,
   "seeds": [
     210001,

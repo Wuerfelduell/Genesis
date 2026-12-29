@@ -1,14 +1,16 @@
 {
   "name": "genesis-observatory",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "scripts": {
+    "format": "prettier --write \"ui/*.{ts,css,mjs,js}\" \"scripts/*.mjs\" \"tests/browser/*.mjs\" playwright.config.mjs",
+    "format:check": "prettier --check \"ui/*.{ts,css,mjs,js}\" \"scripts/*.mjs\" \"tests/browser/*.mjs\" playwright.config.mjs",
     "check": "tsc --noEmit",
     "build": "npm run check && node ui/build.mjs",
     "wasm": "cargo rustc --release --locked --lib --target wasm32-unknown-unknown --crate-type cdylib -- -C strip=symbols",
     "site": "npm run build && cargo build --release --locked && node scripts/report.mjs && npm run wasm && node scripts/site.mjs",
-    "test:site": "node scripts/wasm-test.mjs && node scripts/test-site.mjs && node scripts/test-report.mjs",
+    "test:site": "node scripts/wasm-test.mjs && node scripts/test-site.mjs && node scripts/test-report.mjs && node scripts/test-transfer.mjs",
     "gallery": "node scripts/gallery.mjs",
     "report": "npm run check && node scripts/report.mjs",
     "test": "playwright test"
@@ -19,6 +21,7 @@
     "@playwright/test": "1.66.1",
     "esbuild": "0.28.2",
     "lucide": "1.96.0",
+    "prettier": "3.10.3",
     "typescript": "7.1.2"
   }
 }

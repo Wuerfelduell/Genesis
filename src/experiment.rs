@@ -1,7 +1,7 @@
 //! Headless studies. Independent streams, paired seeds, identical core and observers.
 use crate::{
     analysis::ANALYSIS,
-    config::{Config, MODEL},
+    config::Config,
     observer::{Buffer, State, Summary},
     research::{life_csv, results},
     statistics::{Estimate, estimate},
@@ -55,8 +55,8 @@ impl Plan {
             .context("Gruppenparameter als Objekt angeben")?
         {
             ensure!(
-                key != "seed",
-                "Seeds in seeds festlegen, nicht in der Variante"
+                key != "seed" && key != "arithmetic",
+                "Seeds und Rechenmodell außerhalb der Varianten festlegen"
             );
             if key == "ranges" {
                 for (field, range) in v.as_object().context("ranges muss ein Objekt sein")? {
@@ -532,7 +532,7 @@ pub fn batch(path: &Path, out: &Path, jobs: usize) -> Result<()> {
     stats.flush()?;
     write_json(
         out.join("study.json"),
-        &json!({"model":MODEL,"analysis":ANALYSIS,"plan":plan,"runs":rows,"estimates":estimates}),
+        &json!({"model":plan.base.arithmetic.model(),"analysis":ANALYSIS,"plan":plan,"runs":rows,"estimates":estimates}),
     )?;
     println!(
         "{} Läufe und {} Auswertungen in {}",

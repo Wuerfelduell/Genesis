@@ -277,3 +277,11 @@ select option{background:#152528}
 .share main>p{margin:12px 0}.share .address-link{display:block;min-width:0;word-break:break-all;color:var(--green);font:500 12px/1.6 var(--mono)}.share label{display:grid;gap:8px;margin:17px 0}
 
 .offline-label{display:none!important}.ready-offline .offline-label{display:inline!important;color:var(--green)}
+
+.transfer-button{margin-top:10px}.transfer main p{margin:12px 0}.transfer input[type=file]{padding:10px;height:auto;min-width:0;width:100%;max-width:100%}.transfer main label{display:grid;gap:8px;margin:12px 0;grid-template-columns: minmax(0,1fr)}
+.transfer progress{width:100%;accent-color:var(--green)}.transfer main p{overflow-wrap:anywhere}
+.import-row{display:flex;justify-content:center;margin:10px auto 0}.world-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+@media(max-width:700px){.section-head:has(.world-actions){display:grid;gap:16px}.section-head .world-actions{justify-content:space-between}.world-actions button,.world-actions .large{font-size:13px;padding:11px 13px}}
+@media(max-width:366px){.world-actions button,.world-actions .large{font-size:12px;padding:9px 10px}}
+
+.transfer .picker-file{position:relative;cursor:pointer}.transfer .picker-file input[type=file]{position:absolute;inset:0;cursor:pointer;opacity:0;height:100%}.picker-file:focus-within .button{outline:2px solid var(--green)}.picker-file .button{min-width:0}#transfer-filename{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
