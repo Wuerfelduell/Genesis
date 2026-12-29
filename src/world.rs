@@ -97,7 +97,10 @@ impl World {
         }
         self.people.retain_mut(|p| {
             let shelter = self.ground.get(&p.position).map_or(0., |s| s.shelter());
-            if let Some(cause) = p.metabolism(&self.map, &cal, &self.config, shelter) {
+            if let Some(cause) = p
+                .dependent_cost(self.tick, &self.config)
+                .or_else(|| p.metabolism(&self.map, &cal, &self.config, shelter))
+            {
                 if !p.inventory.is_empty() {
                     self.ground
                         .entry(p.position)
@@ -126,6 +129,25 @@ impl World {
             self.extinct_at = Some(self.tick);
             return;
         }
+        let mut babies = Vec::new();
+        for p in &mut self.people {
+            if let Some(baby) = p.deliver(self.next_id, self.tick, &self.config) {
+                rt.trace.record(
+                    self.tick,
+                    baby.position,
+                    baby.id,
+                    Some(p.id),
+                    Fact::Birth {
+                        parents: baby.parents.map(Option::unwrap),
+                        generation: baby.generation,
+                    },
+                );
+                self.next_id += 1;
+                self.births += 1;
+                babies.push(baby);
+            }
+        }
+        self.people.extend(babies);
         rt.index.rebuild(&self.people, &self.config);
         rt.intents.clear();
         for (i, p) in self.people.iter_mut().enumerate() {

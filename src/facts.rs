@@ -7,6 +7,10 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub enum Fact {
+    Birth {
+        parents: [Id; 2],
+        generation: u32,
+    },
     MaterialChange {
         action: Action,
         item: crate::material::Stamp,

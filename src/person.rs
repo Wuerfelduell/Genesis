@@ -66,6 +66,7 @@ fn draw(c: &Config, r: &mut Rng, key: &str) -> f32 {
 }
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Cause {
+    Neglect,
     Thirst,
     Hunger,
     Cold,
@@ -218,6 +219,9 @@ pub struct Person {
     pub next_tick: u64,
     pub parents: [Option<Id>; 2],
     pub generation: u32,
+    pub gestation: Option<crate::generations::Gestation>,
+    pub last_care: u64,
+    pub recovery: u64,
 }
 impl Person {
     pub fn founder(id: Id, position: Cell, c: &Config) -> Self {
@@ -241,6 +245,9 @@ impl Person {
             next_tick: 1,
             parents: [None, None],
             generation: 0,
+            gestation: None,
+            last_care: 0,
+            recovery: 0,
         }
     }
     pub fn metabolism(

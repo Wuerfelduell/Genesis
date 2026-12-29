@@ -624,6 +624,23 @@ impl Encounter<'_> {
         let (mut sent, mut received): (Option<Stamp>, Option<Stamp>) = (None, None);
         let (mut gain_p, mut gain_q, mut fear, mut amount) = (0., 0., 0., 0.);
         let value = match a {
+            Action::Care => {
+                let Some(relief) = p.care(q, tick, c) else {
+                    return -0.17;
+                };
+                gain_p = 0.07;
+                gain_q = 0.16;
+                amount = relief;
+                relief * p.genome.empathy * 0.28
+            }
+            Action::Reproduce => {
+                if !p.conceive(q, tick, c) {
+                    return -0.13;
+                }
+                gain_p = 0.08;
+                gain_q = 0.08;
+                0.12
+            }
             Action::Help => {
                 let before = q.body.injury;
                 q.body.injury = (q.body.injury - 0.09).max(0.);

@@ -200,6 +200,7 @@ pub fn decide(
     crate::material::options(p, view, options);
     crate::social::options(p, view, cal, c, options);
     crate::memory::remembered(p, view, c, options);
+    crate::generations::options(p, view, cal.tick, c, options);
     let noise = 0.07 + g.impulse * 0.20 + 0.10 * g.uncertainty;
     for o in options.iter_mut() {
         if let Some(s) = p.memory.skill(o.action) {

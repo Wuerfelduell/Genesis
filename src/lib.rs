@@ -2,6 +2,7 @@
 pub mod config;
 pub mod decision;
 pub mod facts;
+pub mod generations;
 pub mod material;
 pub mod memory;
 pub mod person;
