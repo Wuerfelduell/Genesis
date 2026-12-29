@@ -7,6 +7,12 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub enum Fact {
+    MaterialChange {
+        action: Action,
+        item: crate::material::Stamp,
+        effect: f32,
+        units: u8,
+    },
     Message {
         content: crate::social::Content,
         accepted: bool,

@@ -89,6 +89,8 @@ pub struct View {
     pub people: Vec<Signal>,
     pub sounds: Vec<(Cell, Action)>,
     pub radius: u16,
+    pub loose: Option<crate::material::Material>,
+    pub shelter: f32,
 }
 pub fn visible(a: Cell, b: Cell, map: &Terrain) -> bool {
     let (x, y) = xy(a, map.n);
@@ -126,6 +128,8 @@ impl View {
         rng: &mut Rng,
     ) {
         self.fields.clear();
+        self.loose = None;
+        self.shelter = 0.;
         self.people.clear();
         self.sounds.clear();
         let pos = p.position;

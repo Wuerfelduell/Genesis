@@ -197,6 +197,7 @@ pub fn decide(
             .to(t.cell),
         );
     }
+    crate::material::options(p, view, options);
     crate::social::options(p, view, cal, c, options);
     crate::memory::remembered(p, view, c, options);
     let noise = 0.07 + g.impulse * 0.20 + 0.10 * g.uncertainty;

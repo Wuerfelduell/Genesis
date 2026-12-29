@@ -22,6 +22,7 @@ pub struct World {
     pub people: Vec<Person>,
     pub next_id: Id,
     pub next_item: u64,
+    pub ground: crate::material::Ground,
     pub births: u64,
     pub deaths: BTreeMap<Cause, u64>,
     pub extinct_at: Option<u64>,
@@ -65,6 +66,7 @@ impl World {
             people,
             next_id,
             next_item: 1,
+            ground: Default::default(),
             births: 0,
             deaths: BTreeMap::new(),
             extinct_at: if next_id == 1 { Some(0) } else { None },
@@ -94,7 +96,15 @@ impl World {
             return;
         }
         self.people.retain_mut(|p| {
-            if let Some(cause) = p.metabolism(&self.map, &cal, &self.config) {
+            let shelter = self.ground.get(&p.position).map_or(0., |s| s.shelter());
+            if let Some(cause) = p.metabolism(&self.map, &cal, &self.config, shelter) {
+                if !p.inventory.is_empty() {
+                    self.ground
+                        .entry(p.position)
+                        .or_default()
+                        .loose
+                        .append(&mut p.inventory);
+                }
                 rt.trace.record(
                     self.tick,
                     p.position,
@@ -151,6 +161,10 @@ impl World {
                 .sense(p, &self.map, &rt.index, &cal, &self.config, &mut rng);
             if let Some(start) = start {
                 rt.timing.sense += start.elapsed();
+            }
+            if let Some(site) = self.ground.get(&p.position) {
+                rt.view.shelter = site.shelter();
+                rt.view.loose = site.loose.last().map(|i| i.stamp.kind);
             }
             let start = rt.measure.then(Instant::now);
             p.memory
@@ -254,7 +268,33 @@ impl World {
             let mut amount = 0;
             let mut cost = 0.015;
             let mut duration = 1;
+            let mut crafted = false;
             let reward = match a {
+                _ if crate::material::handles(a) => {
+                    cost = 0.04;
+                    if matches!(
+                        a,
+                        Action::Join | Action::Shape | Action::Work | Action::Heat | Action::Stack
+                    ) {
+                        duration = 2;
+                        cost = 0.072;
+                    }
+                    let mut workshop = crate::material::Workshop {
+                        map: &mut self.map,
+                        ground: &mut self.ground,
+                        next: &mut self.next_item,
+                        config: &self.config,
+                        tick: self.tick,
+                        trace: &mut rt.trace,
+                    };
+                    if let Some((r, units)) = workshop.act(p, a) {
+                        crafted = true;
+                        amount = units;
+                        r
+                    } else {
+                        -0.18
+                    }
+                }
                 _ if social.is_some() => {
                     cost = if matches!(
                         a,
@@ -267,7 +307,7 @@ impl World {
                     social.unwrap().0
                 }
                 _ if d.choice.movement() => {
-                    cost = 0.035;
+                    cost = 0.035 + 0.027 * p.load() / p.limit();
                     if let Some(q) = step
                         && self.map.tiles[q].walkable()
                     {
@@ -352,7 +392,11 @@ impl World {
             p.body.spend(cost, &p.genome);
             p.next_tick = p.next_tick.max(self.tick + duration);
             p.action = a;
-            d.success = social.map_or(reward >= 0., |s| s.1);
+            d.success = if crate::material::handles(a) {
+                crafted
+            } else {
+                social.map_or(reward >= 0., |s| s.1)
+            };
             d.reward = reward - cost;
             p.memory.experience(&d, p.position, &p.genome, &self.config);
             rt.trace.actions.push(Activity {

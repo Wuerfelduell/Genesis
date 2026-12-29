@@ -209,6 +209,7 @@ pub struct Person {
     pub memory: crate::memory::Memory,
     pub inventory: Vec<crate::material::Item>,
     pub social: crate::social::Social,
+    pub tools: crate::material::ToolMemory,
     pub decisions: std::collections::VecDeque<crate::decision::Decision>,
     pub genome: Genome,
     pub body: Body,
@@ -231,6 +232,7 @@ impl Person {
             memory: Default::default(),
             inventory: Vec::new(),
             social: Default::default(),
+            tools: Default::default(),
             decisions: Default::default(),
             genome: Genome::founder(c, &mut rng),
             body: Body::founder(c, &mut rng),
@@ -241,8 +243,25 @@ impl Person {
             generation: 0,
         }
     }
-    pub fn metabolism(&mut self, map: &Terrain, cal: &Calendar, c: &Config) -> Option<Cause> {
-        let ambient = map.tiles[self.position].temperature(cal, c);
+    pub fn metabolism(
+        &mut self,
+        map: &Terrain,
+        cal: &Calendar,
+        c: &Config,
+        shelter: f32,
+    ) -> Option<Cause> {
+        let air = map.tiles[self.position].temperature(cal, c);
+        let mut ambient = air + (20. - air) * shelter;
+        for i in &mut self.inventory {
+            let flux = (i.heat - air) * (0.08 + 0.21 * i.conductivity);
+            i.heat -= flux;
+            ambient += flux.max(0.) * 0.17;
+        }
+        if (cal.tick + self.id).is_multiple_of(24) {
+            for w in &mut self.tools.weights {
+                *w *= 1. - 0.02 / (0.20 + self.genome.memory * c.memory);
+            }
+        }
         self.body.advance(&self.genome, ambient, c)
     }
 }
