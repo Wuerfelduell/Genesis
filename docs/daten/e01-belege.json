@@ -1,0 +1,1088 @@
+{
+  "state_hash": "891fe99e34b8666d3b5e787f212cbae2c4f3c56149ff74f657685d1de251e208",
+  "decision_person": 169,
+  "decision": {
+    "alternatives": [
+      {
+        "action": "Use",
+        "at": null,
+        "cost": 0.07999999821186066,
+        "goal": "Experiment",
+        "learned": 0.07224767655134201,
+        "need": 0.6250821948051453,
+        "score": 0.4372617304325104,
+        "variation": -0.15848633646965027,
+        "with": null
+      },
+      {
+        "action": "Drink",
+        "at": null,
+        "cost": 0.04500000178813934,
+        "goal": "Water",
+        "learned": 0.0332808718085289,
+        "need": 0.24951809644699097,
+        "score": 0.41597577929496765,
+        "variation": 0.1903165876865387,
+        "with": null
+      },
+      {
+        "action": "Join",
+        "at": null,
+        "cost": 0.07500000298023224,
+        "goal": "Experiment",
+        "learned": 0.015249420888721943,
+        "need": 0.36472874879837036,
+        "score": 0.4071879982948303,
+        "variation": 0.12244278192520142,
+        "with": null
+      }
+    ],
+    "choice": {
+      "action": "Offer",
+      "at": 131900,
+      "cost": 0.079007089138031,
+      "goal": "Material",
+      "learned": 0.02309975028038025,
+      "need": 0.35701802372932434,
+      "score": 0.4543909728527069,
+      "variation": 0.17459425330162048,
+      "with": 174
+    },
+    "considered": 19,
+    "reward": -0.01899999938905239,
+    "success": true,
+    "tick": 115200
+  },
+  "loss": 0.5395460724830627,
+  "counts": {
+    "Approach": 14932,
+    "Ask": 1330,
+    "Attack": 3,
+    "Avoid": 6729,
+    "Care": 8473,
+    "Cooperate": 8896,
+    "Defend": 1981,
+    "Drink": 321202,
+    "Drop": 7553,
+    "Eat": 191538,
+    "Exchange": 2216,
+    "Explore": 118933,
+    "Follow": 30009,
+    "Gather": 25437,
+    "Give": 9764,
+    "Harvest": 72309,
+    "Heat": 2394,
+    "Help": 1069,
+    "Inform": 76910,
+    "Join": 24584,
+    "Observe": 48649,
+    "Offer": 24081,
+    "Refuse": 600,
+    "Reproduce": 7750,
+    "Rest": 249580,
+    "Shape": 12086,
+    "Share": 35428,
+    "Split": 25428,
+    "Stack": 10104,
+    "Take": 4,
+    "Threaten": 64,
+    "TravelFood": 59205,
+    "TravelWater": 62639,
+    "Use": 117502,
+    "Warn": 47822,
+    "Work": 8191
+  },
+  "losses": {
+    "Ask": 26,
+    "Avoid": 7,
+    "Care": 13,
+    "Cooperate": 22,
+    "Defend": 21,
+    "Drop": 3,
+    "Exchange": 104,
+    "Give": 9,
+    "Heat": 58,
+    "Help": 21,
+    "Observe": 4,
+    "Offer": 1,
+    "Refuse": 18,
+    "Reproduce": 9,
+    "Shape": 14,
+    "Share": 14,
+    "Split": 2,
+    "Stack": 14,
+    "Warn": 6,
+    "Work": 13
+  },
+  "current_skills": {
+    "Approach": 5,
+    "Drink": 5,
+    "Eat": 5,
+    "Explore": 5,
+    "Follow": 5,
+    "Gather": 5,
+    "Harvest": 5,
+    "Inform": 5,
+    "Join": 5,
+    "Offer": 5,
+    "Rest": 5,
+    "Shape": 5,
+    "Split": 5,
+    "TravelFood": 5,
+    "TravelWater": 5,
+    "Use": 5,
+    "Work": 1
+  },
+  "chronicle": [
+    {
+      "seq": 1,
+      "tick": 1,
+      "cell": 117554,
+      "people": [
+        16
+      ],
+      "kind": "Material",
+      "text": "Nosa · #16 · Sammeln · Holz #11. Entnahme 32 Einheiten.",
+      "uncertainty": null,
+      "prior": [],
+      "fact": {
+        "MaterialChange": {
+          "action": "Gather",
+          "item": {
+            "id": 11,
+            "kind": "Wood"
+          },
+          "effect": 0.13,
+          "units": 32
+        }
+      }
+    },
+    {
+      "seq": 4,
+      "tick": 3,
+      "cell": 130325,
+      "people": [
+        47,
+        55
+      ],
+      "kind": "Mitteilung",
+      "text": "Elea · #47 meldete Nahrung bei 277 / 254. Diin · #55 verwarf die Nachricht.",
+      "uncertainty": "Der Inhalt der Mitteilung wurde nicht auf Wahrheit geprüft.",
+      "prior": [],
+      "fact": {
+        "Message": {
+          "content": {
+            "Location": {
+              "cell": 130325,
+              "resource": "Food",
+              "tick": 3,
+              "confidence": 1.0,
+              "repeats": 3,
+              "reported_by": null
+            }
+          },
+          "accepted": false
+        }
+      }
+    },
+    {
+      "seq": 12,
+      "tick": 8,
+      "cell": 91239,
+      "people": [
+        71,
+        12
+      ],
+      "kind": "Kooperation",
+      "text": "Erstmals dokumentiert. Livin · #71 und Karea · #12 ernteten gemeinsam 50 Einheiten Nahrung.",
+      "uncertainty": null,
+      "prior": [],
+      "fact": {
+        "Interaction": {
+          "action": "Cooperate",
+          "sent": null,
+          "received": null,
+          "amount": 50.0
+        }
+      }
+    },
+    {
+      "seq": 14,
+      "tick": 12,
+      "cell": 91751,
+      "people": [
+        12,
+        71
+      ],
+      "kind": "Übergabe",
+      "text": "Erstmals dokumentiert. Karea · #12 übergab Pflanzennahrung #248 an Livin · #71.",
+      "uncertainty": null,
+      "prior": [
+        12
+      ],
+      "fact": {
+        "Interaction": {
+          "action": "Give",
+          "sent": {
+            "id": 248,
+            "kind": "Plant"
+          },
+          "received": null,
+          "amount": 0.0
+        }
+      }
+    },
+    {
+      "seq": 18,
+      "tick": 14,
+      "cell": 91239,
+      "people": [
+        71,
+        12
+      ],
+      "kind": "Nachwuchs",
+      "text": "Bei Livin · #71 begann nach Kontakt mit Karea · #12 eine Tragzeit.",
+      "uncertainty": null,
+      "prior": [
+        14
+      ],
+      "fact": {
+        "Interaction": {
+          "action": "Reproduce",
+          "sent": null,
+          "received": null,
+          "amount": 0.0
+        }
+      }
+    },
+    {
+      "seq": 19,
+      "tick": 15,
+      "cell": 174805,
+      "people": [
+        95,
+        62
+      ],
+      "kind": "Lernen",
+      "text": "Erstmals dokumentiert. Karja · #95 erreichte bei „Bitten“ 0.21 nach Beobachtung von Fiel · #62.",
+      "uncertainty": "Der letzte Lernimpuls ist belegt. Eigene Übung oder weitere Quellen können beteiligt gewesen sein.",
+      "prior": [],
+      "fact": {
+        "Learned": {
+          "action": "Ask",
+          "communicated": false,
+          "level": 0.21081614
+        }
+      }
+    },
+    {
+      "seq": 38,
+      "tick": 24,
+      "cell": 188728,
+      "people": [
+        2,
+        10,
+        11,
+        13,
+        16,
+        17
+      ],
+      "kind": "Versorgung",
+      "text": "52 von 100 Lebenden lagen über der Hunger- oder Durstschwelle.",
+      "uncertainty": "Tagesmessung. Ursachen sind offen. Ort und Liste zeigen eine Stichprobe.",
+      "prior": [
+        3
+      ],
+      "fact": null
+    },
+    {
+      "seq": 60,
+      "tick": 32,
+      "cell": 102196,
+      "people": [
+        13
+      ],
+      "kind": "Tod",
+      "text": "Karra · #13 starb mit 26.2 Jahren. Ausschlaggebend im Modell war Durst.",
+      "uncertainty": null,
+      "prior": [
+        38
+      ],
+      "fact": {
+        "Death": {
+          "cause": "Thirst",
+          "skills": [
+            "Rest",
+            "Gather",
+            "Use"
+          ],
+          "body": {
+            "age_hours": 30224,
+            "health": 0.0,
+            "energy": 0.6545978,
+            "hunger": 0.31173533,
+            "thirst": 1.6,
+            "temperature": 37.000298,
+            "injury": 0.0
+          },
+          "age": 26.23611,
+          "generation": 0
+        }
+      }
+    },
+    {
+      "seq": 61,
+      "tick": 32,
+      "cell": 102196,
+      "people": [
+        13
+      ],
+      "kind": "Abstammung",
+      "text": "Von der Gründungslinie #13 lebte zu diesem Zeitpunkt niemand mehr.",
+      "uncertainty": "Ungeborene Nachkommen werden erst bei Geburt gezählt.",
+      "prior": [
+        60
+      ],
+      "fact": null
+    },
+    {
+      "seq": 98,
+      "tick": 35,
+      "cell": 88938,
+      "people": [
+        18
+      ],
+      "kind": "Tod",
+      "text": "Ariio · #18 starb mit 22.0 Jahren. Ausschlaggebend im Modell war Durst.",
+      "uncertainty": null,
+      "prior": [],
+      "fact": {
+        "Death": {
+          "cause": "Thirst",
+          "skills": [],
+          "body": {
+            "age_hours": 25319,
+            "health": 0.0,
+            "energy": 0.78838265,
+            "hunger": 0.27918732,
+            "thirst": 1.6,
+            "temperature": 36.999634,
+            "injury": 0.0
+          },
+          "age": 21.978298,
+          "generation": 0
+        }
+      }
+    },
+    {
+      "seq": 138,
+      "tick": 37,
+      "cell": 227616,
+      "people": [
+        11
+      ],
+      "kind": "Wissen",
+      "text": "Bei Anven · #11 fiel „Erkunden“ unter die Messschwelle 0,20.",
+      "uncertainty": null,
+      "prior": [
+        38
+      ],
+      "fact": {
+        "Forgotten": {
+          "action": "Explore"
+        }
+      }
+    },
+    {
+      "seq": 217,
+      "tick": 88,
+      "cell": 171800,
+      "people": [
+        98,
+        56
+      ],
+      "kind": "Bewegung",
+      "text": "Maya · #98 näherte sich beim Folgen dem letzten beobachteten Ort von Virian · #56.",
+      "uncertainty": null,
+      "prior": [
+        201
+      ],
+      "fact": "Followed"
+    },
+    {
+      "seq": 297,
+      "tick": 167,
+      "cell": 165636,
+      "people": [
+        93,
+        3,
+        33
+      ],
+      "kind": "Muster",
+      "text": "Zwei aufeinanderfolgende Lernimpulse zu „Berichten“ wurden jeweils binnen 72 Stunden von eigener erfolgreicher Ausführung gefolgt.",
+      "uncertainty": "Beobachtete Reihenfolge, kein kausaler Nachweis. Eigenständiges Lernen bleibt möglich.",
+      "prior": [
+        274,
+        289
+      ],
+      "fact": null
+    },
+    {
+      "seq": 320,
+      "tick": 185,
+      "cell": 172293,
+      "people": [
+        40,
+        26
+      ],
+      "kind": "Muster",
+      "text": "#40 ergänzte einen Stapel, an dem zuletzt #26 Material abgelegt hatte.",
+      "uncertainty": "Gemeinsame Absicht oder Absprache ist nicht belegt.",
+      "prior": [
+        318
+      ],
+      "fact": null
+    },
+    {
+      "seq": 335,
+      "tick": 195,
+      "cell": 119152,
+      "people": [
+        81,
+        73
+      ],
+      "kind": "Muster",
+      "text": "#81 und #73 ernteten an mindestens fünf Tagen über mindestens 96 Stunden gemeinsam.",
+      "uncertainty": "Wiederholte Nähe an derselben Ressource kann das Muster erklären.",
+      "prior": [
+        334
+      ],
+      "fact": null
+    },
+    {
+      "seq": 354,
+      "tick": 217,
+      "cell": 119663,
+      "people": [
+        73,
+        81
+      ],
+      "kind": "Tausch",
+      "text": "Erstmals dokumentiert. Ylrian · #73 gab Pflanzennahrung #1951 an Lusa · #81 und erhielt Holz #2206.",
+      "uncertainty": null,
+      "prior": [
+        353
+      ],
+      "fact": {
+        "Interaction": {
+          "action": "Exchange",
+          "sent": {
+            "id": 1951,
+            "kind": "Plant"
+          },
+          "received": {
+            "id": 2206,
+            "kind": "Wood"
+          },
+          "amount": 0.0
+        }
+      }
+    },
+    {
+      "seq": 782,
+      "tick": 545,
+      "cell": 119152,
+      "people": [
+        73,
+        81
+      ],
+      "kind": "Muster",
+      "text": "#73 und #81 tauschten an mindestens drei Tagen über mindestens 48 Stunden.",
+      "uncertainty": "Diese Paarbeziehung belegt weder einen Markt noch eine Wirtschaft.",
+      "prior": [
+        780
+      ],
+      "fact": null
+    },
+    {
+      "seq": 790,
+      "tick": 554,
+      "cell": 164611,
+      "people": [
+        33,
+        26
+      ],
+      "kind": "Konflikt",
+      "text": "Alrian · #33 versuchte erfolglos, Teno · #26 einen Gegenstand wegzunehmen.",
+      "uncertainty": null,
+      "prior": [
+        768,
+        784
+      ],
+      "fact": {
+        "Interaction": {
+          "action": "Take",
+          "sent": null,
+          "received": null,
+          "amount": 0.0
+        }
+      }
+    },
+    {
+      "seq": 853,
+      "tick": 600,
+      "cell": 166661,
+      "people": [
+        26,
+        33
+      ],
+      "kind": "Abwehr",
+      "text": "Teno · #26 ging gegenüber Alrian · #33 für drei Stunden in Abwehrhaltung.",
+      "uncertainty": null,
+      "prior": [
+        829,
+        849
+      ],
+      "fact": {
+        "Interaction": {
+          "action": "Defend",
+          "sent": null,
+          "received": null,
+          "amount": 0.0
+        }
+      }
+    },
+    {
+      "seq": 1221,
+      "tick": 878,
+      "cell": 87644,
+      "people": [
+        101,
+        71,
+        12
+      ],
+      "kind": "Geburt",
+      "text": "Erstmals dokumentiert. Keel · #101 wurde geboren. Eltern #71, #12. Generation 1.",
+      "uncertainty": null,
+      "prior": [
+        1171,
+        1217
+      ],
+      "fact": {
+        "Birth": {
+          "parents": [
+            71,
+            12
+          ],
+          "generation": 1
+        }
+      }
+    },
+    {
+      "seq": 1262,
+      "tick": 906,
+      "cell": 87134,
+      "people": [
+        12,
+        101
+      ],
+      "kind": "Betreuung",
+      "text": "Karea · #12 versorgte Keel · #101. Abbau von Hunger und Durst 0.15.",
+      "uncertainty": null,
+      "prior": [
+        1252,
+        1253
+      ],
+      "fact": {
+        "Interaction": {
+          "action": "Care",
+          "sent": null,
+          "received": null,
+          "amount": 0.15112
+        }
+      }
+    },
+    {
+      "seq": 1342,
+      "tick": 958,
+      "cell": 167685,
+      "people": [
+        102,
+        3
+      ],
+      "kind": "Lernen",
+      "text": "Seen · #102 erreichte bei „Trinken“ 0.20 nach einer Mitteilung von Novin · #3.",
+      "uncertainty": "Der letzte Lernimpuls ist belegt. Eigene Übung oder weitere Quellen können beteiligt gewesen sein.",
+      "prior": [
+        1312,
+        1327
+      ],
+      "fact": {
+        "Learned": {
+          "action": "Drink",
+          "communicated": true,
+          "level": 0.20074429
+        }
+      }
+    },
+    {
+      "seq": 1428,
+      "tick": 999,
+      "cell": 118646,
+      "people": [
+        81,
+        103
+      ],
+      "kind": "Hilfe",
+      "text": "Lusa · #81 half Rosa · #103. Entlastung 0.07.",
+      "uncertainty": null,
+      "prior": [
+        1423
+      ],
+      "fact": {
+        "Interaction": {
+          "action": "Help",
+          "sent": null,
+          "received": null,
+          "amount": 0.07
+        }
+      }
+    },
+    {
+      "seq": 1564,
+      "tick": 1085,
+      "cell": 118648,
+      "people": [
+        73,
+        103
+      ],
+      "kind": "Konflikt",
+      "text": "Ylrian · #73 nahm Rosa · #103 Pflanzennahrung #7337 weg.",
+      "uncertainty": null,
+      "prior": [
+        1519,
+        1559
+      ],
+      "fact": {
+        "Interaction": {
+          "action": "Take",
+          "sent": null,
+          "received": {
+            "id": 7337,
+            "kind": "Plant"
+          },
+          "amount": 0.0
+        }
+      }
+    },
+    {
+      "seq": 2413,
+      "tick": 1560,
+      "cell": 163101,
+      "people": [
+        30,
+        41,
+        56,
+        98,
+        105
+      ],
+      "kind": "Muster",
+      "text": "Dieselben 5 Personen bildeten an sieben aufeinanderfolgenden Tagesenden ein Netz mit beidseitigem Vertrauen ≥ 0,30 und mindestens einer Kante je Mitglied im Mittel.",
+      "uncertainty": "Diese Netzwerkstruktur belegt keine kollektive Identität.",
+      "prior": [
+        2384,
+        2399,
+        2409,
+        2411
+      ],
+      "fact": null
+    },
+    {
+      "seq": 4149,
+      "tick": 2736,
+      "cell": 162587,
+      "people": [
+        30,
+        98,
+        110,
+        113
+      ],
+      "kind": "Muster",
+      "text": "Mindestens drei Personen folgten #30 jeweils mindestens fünfmal an mindestens drei Tagen. Die Gegenrichtung erreichte höchstens ein Fünftel.",
+      "uncertainty": "Ein gemeinsames Ziel oder Zufall können Folgen erklären. Kein Beleg für Autorität.",
+      "prior": [
+        4123,
+        4139,
+        4145,
+        4148
+      ],
+      "fact": null
+    },
+    {
+      "seq": 6202,
+      "tick": 3674,
+      "cell": 93308,
+      "people": [
+        71,
+        84
+      ],
+      "kind": "Konflikt",
+      "text": "Livin · #71 griff Dilin · #84 an. Belastung durch den Treffer 0.24.",
+      "uncertainty": null,
+      "prior": [
+        6199
+      ],
+      "fact": {
+        "Interaction": {
+          "action": "Attack",
+          "sent": null,
+          "received": null,
+          "amount": 0.23822127
+        }
+      }
+    },
+    {
+      "seq": 12640,
+      "tick": 7198,
+      "cell": 160536,
+      "people": [
+        30,
+        41
+      ],
+      "kind": "Konflikt",
+      "text": "Sorda · #30 nahm Kera · #41 Pflanzennahrung #32660 weg.",
+      "uncertainty": null,
+      "prior": [
+        12637
+      ],
+      "fact": {
+        "Interaction": {
+          "action": "Take",
+          "sent": null,
+          "received": {
+            "id": 32660,
+            "kind": "Plant"
+          },
+          "amount": 0.0
+        }
+      }
+    },
+    {
+      "seq": 35574,
+      "tick": 18010,
+      "cell": 122673,
+      "people": [
+        119,
+        15
+      ],
+      "kind": "Tausch",
+      "text": "Sorlin · #119 gab Pflanzennahrung #73645 an Luda · #15 und erhielt Holz #73662.",
+      "uncertainty": null,
+      "prior": [
+        35571
+      ],
+      "fact": {
+        "Interaction": {
+          "action": "Exchange",
+          "sent": {
+            "id": 73645,
+            "kind": "Plant"
+          },
+          "received": {
+            "id": 73662,
+            "kind": "Wood"
+          },
+          "amount": 0.0
+        }
+      }
+    },
+    {
+      "seq": 35616,
+      "tick": 18032,
+      "cell": 121649,
+      "people": [
+        125,
+        119
+      ],
+      "kind": "Tausch",
+      "text": "Saja · #125 gab Pflanzennahrung #73763 an Sorlin · #119 und erhielt Holz #73662.",
+      "uncertainty": null,
+      "prior": [
+        35606,
+        35615
+      ],
+      "fact": {
+        "Interaction": {
+          "action": "Exchange",
+          "sent": {
+            "id": 73763,
+            "kind": "Plant"
+          },
+          "received": {
+            "id": 73662,
+            "kind": "Wood"
+          },
+          "amount": 0.0
+        }
+      }
+    },
+    {
+      "seq": 35619,
+      "tick": 18032,
+      "cell": 121649,
+      "people": [
+        15,
+        119,
+        125
+      ],
+      "kind": "Muster",
+      "text": "3 unterschiedliche Stücke der Art Holz gelangten in zwei Tauschvorgängen innerhalb von 168 Stunden über mindestens drei verschiedene Zwischenpersonen zu Dritten.",
+      "uncertainty": "Indirekte Ketten sind mit direktem Gebrauchswert vereinbar. Kein Nachweis einer Währung.",
+      "prior": [
+        35613,
+        35616
+      ],
+      "fact": null
+    },
+    {
+      "seq": 37851,
+      "tick": 19356,
+      "cell": 162077,
+      "people": [
+        30,
+        56
+      ],
+      "kind": "Konflikt",
+      "text": "Sorda · #30 versuchte erfolglos, Virian · #56 einen Gegenstand wegzunehmen.",
+      "uncertainty": null,
+      "prior": [
+        37812,
+        37845
+      ],
+      "fact": {
+        "Interaction": {
+          "action": "Take",
+          "sent": null,
+          "received": null,
+          "amount": 0.0
+        }
+      }
+    },
+    {
+      "seq": 39873,
+      "tick": 20636,
+      "cell": 156091,
+      "people": [
+        8,
+        97
+      ],
+      "kind": "Konflikt",
+      "text": "Aren · #8 griff Ferian · #97 an. Belastung durch den Treffer 0.18.",
+      "uncertainty": null,
+      "prior": [
+        39871
+      ],
+      "fact": {
+        "Interaction": {
+          "action": "Attack",
+          "sent": null,
+          "received": null,
+          "amount": 0.1820667
+        }
+      }
+    },
+    {
+      "seq": 63455,
+      "tick": 38472,
+      "cell": 130363,
+      "people": [
+        23,
+        125,
+        156
+      ],
+      "kind": "Muster",
+      "text": "Drei aufeinanderfolgende Generationen übten „Formen“ je mindestens 20-mal an fünf Tagen aus. Zwei Lernimpulse lagen auf der Elternlinie.",
+      "uncertainty": "Ein tradiertes Verhalten ist eine mögliche Deutung. Gemeinsame Umwelt oder Lernregeln sind Alternativen.",
+      "prior": [
+        63436,
+        63446,
+        63454
+      ],
+      "fact": null
+    },
+    {
+      "seq": 64478,
+      "tick": 39411,
+      "cell": 155066,
+      "people": [
+        8,
+        97
+      ],
+      "kind": "Konflikt",
+      "text": "Aren · #8 griff Ferian · #97 an. Belastung durch den Treffer 0.25.",
+      "uncertainty": null,
+      "prior": [
+        64476
+      ],
+      "fact": {
+        "Interaction": {
+          "action": "Attack",
+          "sent": null,
+          "received": null,
+          "amount": 0.2534477
+        }
+      }
+    },
+    {
+      "seq": 128563,
+      "tick": 111504,
+      "cell": 129852,
+      "people": [
+        179,
+        174,
+        176
+      ],
+      "kind": "Geburt",
+      "text": "Karan · #179 wurde geboren. Eltern #174, #176. Generation 5.",
+      "uncertainty": null,
+      "prior": [
+        128556,
+        128559
+      ],
+      "fact": {
+        "Birth": {
+          "parents": [
+            174,
+            176
+          ],
+          "generation": 5
+        }
+      }
+    },
+    {
+      "seq": 129251,
+      "tick": 112487,
+      "cell": 129343,
+      "people": [
+        179
+      ],
+      "kind": "Tod",
+      "text": "Karan · #179 starb mit 0.9 Jahren. Ausschlaggebend im Modell war fehlende Betreuung.",
+      "uncertainty": null,
+      "prior": [
+        129245
+      ],
+      "fact": {
+        "Death": {
+          "cause": "Neglect",
+          "skills": [
+            "TravelWater",
+            "Eat",
+            "Follow",
+            "Drink",
+            "TravelFood",
+            "Harvest",
+            "Rest",
+            "Offer",
+            "Observe",
+            "Care",
+            "Use",
+            "Avoid",
+            "Warn"
+          ],
+          "body": {
+            "age_hours": 982,
+            "health": 0.0,
+            "energy": 0.983,
+            "hunger": 0.11493002,
+            "thirst": 1.5208242,
+            "temperature": 37.023388,
+            "injury": 0.0
+          },
+          "age": 0.8524306,
+          "generation": 5
+        }
+      }
+    },
+    {
+      "seq": 129261,
+      "tick": 112519,
+      "cell": 129850,
+      "people": [
+        156
+      ],
+      "kind": "Tod",
+      "text": "Diva · #156 starb mit 72.5 Jahren. Ausschlaggebend im Modell war Altersgrenze.",
+      "uncertainty": null,
+      "prior": [
+        129257
+      ],
+      "fact": {
+        "Death": {
+          "cause": "Age",
+          "skills": [
+            "Drink",
+            "Rest",
+            "Use",
+            "Eat",
+            "Harvest",
+            "Inform",
+            "TravelWater",
+            "Approach",
+            "Explore",
+            "Gather",
+            "Join",
+            "Split",
+            "TravelFood",
+            "Follow",
+            "Offer",
+            "Share",
+            "Care",
+            "Warn",
+            "Avoid"
+          ],
+          "body": {
+            "age_hours": 83496,
+            "health": 1.0,
+            "energy": 0.73831004,
+            "hunger": 0.37585253,
+            "thirst": 0.16607001,
+            "temperature": 37.000008,
+            "injury": 0.0
+          },
+          "age": 72.479164,
+          "generation": 2
+        }
+      }
+    },
+    {
+      "seq": 130610,
+      "tick": 114959,
+      "cell": 130364,
+      "people": [
+        178,
+        169
+      ],
+      "kind": "Tausch",
+      "text": "Rina · #178 gab Pflanzennahrung #268509 an Sorio · #169 und erhielt Holz #268504.",
+      "uncertainty": null,
+      "prior": [
+        130609
+      ],
+      "fact": {
+        "Interaction": {
+          "action": "Exchange",
+          "sent": {
+            "id": 268509,
+            "kind": "Plant"
+          },
+          "received": {
+            "id": 268504,
+            "kind": "Wood"
+          },
+          "amount": 0.0
+        }
+      }
+    }
+  ]
+}

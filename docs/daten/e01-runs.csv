@@ -1,0 +1,2 @@
+group,seed,size,population,hours,alive,peak,extinct_at,restricted_hours,person_hours,births,deaths,highest_generation,trades,offers,gifts,repeated_trade_pairs,joint,durable_joint_pairs,attacks,thefts,learned,communicated,later_practiced,lost_at_death,forgotten,group_days,indirect_objects,joint_per_1000h,attacks_per_1000h,hash
+Referenz,42,512,100,115200,5,100,,115200,2006202,79,174,5,1706,23085,27901,86,4297,94,3,2,3205,1,618,1384,9936,142,30,2.141858098037984,0.0014953628797100193,891fe99e34b8666d3b5e787f212cbae2c4f3c56149ff74f657685d1de251e208

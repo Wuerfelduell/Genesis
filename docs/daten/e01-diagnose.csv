@@ -1,0 +1,2 @@
+seed,group,first_week_alive,first_week_deaths,first_week_never_drank,last_birth,last_death,roots_alive,events,Thirst,Hunger,Age,Injury,Neglect,Cold,Heat,Exhaustion,Frailty,decisions,failed,messages,believed,care,uses,attempts,moves,parent_child_births,peak_specialist_days,detectors
+42,Referenz,45,55,51,111504,112519,2,130750,110,1,21,0,42,0,0,0,0,1635395,37555,149800,93671,8227,112591,2216,292447,8,2,Asymmetrisches Folgen | Dauerhafte Kooperation | Generationenmuster | Lernkette | Mehrere Bauende | Stabiles Netz | Tauschmedium | Wiederholter Tausch

@@ -3,6 +3,7 @@ from argparse import ArgumentParser
 import base64
 import collections
 import csv
+import functools
 import gzip
 import json
 import sqlite3
@@ -23,10 +24,15 @@ def require(ok, label):
 
 def water_steps(binary, config):
     """Shortest number of walkable 8-neighbor steps to drinking range. Observers only."""
-    size = config["size"]
+    return atlas_steps(binary, config["size"], config["seed"])
+
+
+@functools.lru_cache(maxsize=1)
+def atlas_steps(binary, size, seed):
+    """Atlas land/water classification depends only on size and seed."""
     with tempfile.TemporaryDirectory() as temp:
         atlas = Path(temp) / "atlas.html"
-        subprocess.run([str(binary.resolve()), "atlas", "--seed", str(config["seed"]),
+        subprocess.run([str(binary.resolve()), "atlas", "--seed", str(seed),
                         "--size", str(size), "--out", str(atlas)], check=True, stdout=subprocess.DEVNULL)
         html = atlas.read_text("utf-8")
         raw = base64.b64decode(html.split('id="map" type="application/octet-stream">', 1)[1].split("</script>", 1)[0])

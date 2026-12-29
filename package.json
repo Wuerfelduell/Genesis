@@ -6,6 +6,11 @@
   "scripts": {
     "check": "tsc --noEmit",
     "build": "npm run check && node ui/build.mjs",
+    "wasm": "cargo rustc --release --locked --lib --target wasm32-unknown-unknown --crate-type cdylib -- -C strip=symbols",
+    "site": "npm run build && cargo build --release --locked && node scripts/report.mjs && npm run wasm && node scripts/site.mjs",
+    "test:site": "node scripts/wasm-test.mjs && node scripts/test-site.mjs && node scripts/test-report.mjs",
+    "gallery": "node scripts/gallery.mjs",
+    "report": "npm run check && node scripts/report.mjs",
     "test": "playwright test"
   },
   "devDependencies": {
