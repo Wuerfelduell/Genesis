@@ -1,0 +1,14 @@
+/target/
+/node_modules/
+/ui/dist/
+/data/
+/runs/
+/artifacts/
+/test-results/
+/playwright-report/
+*.sqlite*
+*.db-wal
+*.db-shm
+*.tmp
+.env
+.DS_Store
