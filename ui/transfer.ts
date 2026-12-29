@@ -14,7 +14,7 @@ interface Receipt {
 }
 type Change = { tick: number; changes: Params }
 type Mark = { tick: number; label: string }
-interface Program extends Receipt {
+export interface Program extends Receipt {
   format: "genesis-replay-1"
   name: string
   initial: Config
@@ -197,17 +197,21 @@ async function replay(p: Program, name: string, aborted: () => boolean) {
     throw e
   }
 }
-export function importDialog(done: (id: number) => Promise<void>) {
+export function importDialog(
+  done: (id: number) => Promise<void>,
+  study?: { program: Program; alive: number },
+) {
   const modal = byId<HTMLDialogElement>("modal")
   modal.className = "transfer"
   modal.innerHTML = `<form>
-  <header><h2 id="modal-title">Welt einlesen</h2>${btn("dismiss", "X", "Schließen")}</header>
+  <header><h2 id="modal-title">${study ? "Fallstudie E01" : "Welt einlesen"}</h2>${btn("dismiss", "X", "Schließen")}</header>
   <main>
+  <div ${study ? "hidden" : ""}>
   <p>Wähle die Datei aus <b>Stände → Welt übertragen</b>. GENESIS berechnet den Verlauf auf diesem Gerät neu und prüft das Ergebnis. Deine vorhandenen Welten bleiben erhalten.</p>
   <label class="picker-file">Übertragungsdatei
    <span class="button secondary">${icon("FileText", 17)}<span id="transfer-filename">Datei auswählen</span></span>
-   <input required type="file" id="transfer-file" accept=".json,application/json">
-  </label>
+   <input ${study ? "" : "required"} type="file" id="transfer-file" accept=".json,application/json">
+  </label></div>
   <div id="transfer-preview"></div>
   <div id="transfer-running" hidden><label id="transfer-state" for="transfer-progress">Welt wird erzeugt …</label>
     <progress id="transfer-progress" value="0" max="1"></progress></div>
@@ -223,6 +227,16 @@ export function importDialog(done: (id: number) => Promise<void>) {
   let selected: Program | undefined,
     busy = false,
     cancel = false
+  if (study) {
+    const { program: p, alive } = study
+    selected = p
+    preview.innerHTML = `<p><b>Seed 42 · Stunde ${num(p.tick)}</b><br>${num(alive)} Menschen im geprüften Verlauf</p>
+    <p>GENESIS rechnet diesen Abschnitt auf deinem Gerät nach und vergleicht den Zustand mit der Wiederholung in Modell 0.1.1. Du erhältst eine eigene, pausierte Welt.</p>
+    ${p.tick === 34 ? "<p>Die Karte öffnet sich bei Person #18. Untersuche ihren Durst und die letzte Entscheidung vor dem nächsten Schritt.</p>" : ""}
+    <label>Name der Kopie<input id="import-name" required maxlength="80" value="${esc(p.name)}"></label>
+    <p class="note">${p.tick > 1152 ? "Dieser lange Verlauf kann mehrere Minuten dauern und viel Speicher belegen. " : ""}Lass den Tab geöffnet. Vorhandene Welten bleiben erhalten.</p>`
+    submit.disabled = false
+  }
   const quit = () => {
     if (busy) {
       cancel = true
@@ -285,4 +299,5 @@ export function importDialog(done: (id: number) => Promise<void>) {
     }
   }
   modal.showModal()
+  if (study) submit.focus({ preventScroll: true })
 }

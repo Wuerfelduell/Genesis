@@ -40,11 +40,29 @@ try {
       .then((s) => s.includes("Sorio")),
     true,
   )
+  await p.fill("#exact-day", "3175")
+  await p.press("#exact-day", "Enter")
+  assert.equal(await p.locator("#day").inputValue(), "3175")
+  await p.click("#prev-day")
+  assert.equal(await p.locator("#day").inputValue(), "3174")
+  await p.click("#next-day")
+  assert.equal(await p.locator("#day").inputValue(), "3175")
   await p.locator('[data-days="7"]').click()
   assert.match(await p.locator("#day-summary b").first().innerText(), /^45$/)
   await p.locator("#day").fill("2")
   assert.match(await p.locator("#day-summary b").first().innerText(), /^49$/)
   await snap("time", "trajectory")
+  const downloaded = p.waitForEvent("download")
+  await p.click("#day-action [data-case]")
+  const program = JSON.parse(readFileSync(await (await downloaded).path(), "utf8"))
+  assert.equal(program.tick, 48)
+  assert.equal(program.events, 174)
+  assert.equal(program.hash, "901831df911714f1caa1ec074f2137465d1da2d61fa14dd3b7a34829bc7a9b5f")
+  assert.equal(program.initial.seed, "42")
+  assert.deepEqual(
+    program.marks.map((m) => m.tick),
+    [24, 34, 48],
+  )
   await p.locator("#subject").selectOption("101")
   await p.locator('#life [data-subject="12"]').click()
   assert.equal(await p.locator("#subject").inputValue(), "12")

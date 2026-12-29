@@ -1,10 +1,20 @@
 import "./report.css"
+import { downloadCase, e01Link } from "./case"
 import { actions, causes, byId, coord, esc, num, html } from "./model"
 import { icon, brand } from "./icons"
 import { terrain } from "./terrain"
 import { fact, moveTo, first, study, graph, stat } from "./evidence"
 import { pairedStudy, sightStudy } from "./report-comparison"
 
+const localFile = location.protocol === "file:"
+const embedded = window.frameElement?.id === "genesis-report"
+const linkTarget = embedded ? "_parent" : "_self"
+const caseLink = (tick: number, short = false) => {
+  const text = short ? "Stunde 34" : tick === 0 ? "Start" : "Tag " + num(tick / 24)
+  return localFile
+    ? `<button type="button" class="button secondary" data-case="${tick}">${icon("Download", 16)} ${text} als Datei</button>`
+    : `<a class="button secondary" href="${e01Link(tick)}" target="${linkTarget}">${icon("Play", 16)} ${text} nachrechnen</a>`
+}
 const { people, summary, days, totals } = first
 const alive = people.filter((p) => p.died === null)
 const marker = (colour: string, label: string) =>
@@ -13,7 +23,7 @@ const chips = (ids: number[]) => ids.map(moveTo).join(" ")
 const body = byId("study")
 body.innerHTML = `<header class="study-top">
  <a href="#first">${brand}</a><nav><a href="#trajectory">Verlauf</a><a href="#lives">Personen</a><a href="#patterns">Muster</a><a href="#paired">Vergleich</a><a href="#sight">Sichtweite</a>${study.replication ? '<a href="#replication">Replikation</a>' : ""}</nav>
- ${location.protocol === "file:" ? "<span>Bericht 01</span>" : '<a class="link" href="../">Zur Simulation</a>'}</header>
+ ${localFile || embedded ? "<span>Bericht 01</span>" : '<a class="link" href="../#home">Zur Simulation</a>'}</header>
  <article id="first" class="opening"><div>
  <div class="eyebrow"><span></span> Fallstudie E01 / Seed 42</div>
  <h1>Fünf Menschen nach<br>hundert Jahren</h1>
@@ -38,9 +48,13 @@ body.innerHTML = `<header class="study-top">
    .map(([d, title]) => `<button data-days="${d}">${title}</button>`)
    .join("")}</div></div>
  <div id="trajectory-plot" class="study-plot"></div>
- <label class="picker">Tag <output id="selected-day"></output>
- <input type="range" min="0" max="4800" value="4800" step="1" id="day" aria-label="Vergangene Modelltage"></label>
- <div class="summary-numbers" id="day-summary"></div></div>
+ <div class="picker"><div class="day-step"><button id="prev-day" class="icon quiet" aria-label="Vorheriger Tag">${icon("ChevronLeft", 16)}</button><label>Tag <input id="exact-day" type="number" step="1" min="0" max="4800" inputmode="numeric" aria-label="Modelltag eingeben"></label><button id="next-day" class="icon quiet" aria-label="Nächster Tag">${icon("ChevronRight", 16)}</button></div><output id="selected-day"></output>
+ <input type="range" min="0" max="4800" value="4800" step="1" id="day" aria-label="Vergangene Modelltage"></div>
+ <div class="summary-numbers" id="day-summary"></div>
+ <div class="case-action"><div>
+ <h3>Den gewählten Tag selbst untersuchen</h3>
+ <p class="smallprint">${localFile ? "Lade die kleine Verlaufsdatei herunter und öffne sie in GENESIS über „Welt einlesen“." : "GENESIS legt nach deiner Bestätigung eine eigene Welt an. Sie öffnet pausiert am Ende des gewählten Tages."} Die Wiederholung nutzt Modell 0.1.1.</p></div>
+ <div id="day-action"></div></div></div>
  <div class="two-col narrative">
  <div><h3>Ausgangsort und frühe Sterblichkeit</h3>
  <p class="smallprint">Anteil bis Stunde 168 Verstorbener pro Entfernung zur nächsten Trinkmöglichkeit am Anfang.</p>
@@ -60,6 +74,7 @@ body.innerHTML = `<header class="study-top">
    .map(([k, v], i) => marker(["#83c8ea", "#edbc82", "#ab9ade", "#ef9582"][i], causes[k] + " · " + v))
    .join("")}</div>
  ${fact("B", `${moveTo(18)} starb in Stunde 35 an Durst, obwohl Wasser bereits erreichbar war. Der Körperzustand verschlechterte sich vor der nächsten Entscheidung.`)}
+ <div class="case-short">${caseLink(34, true)}<span>Prüfe die letzte Stunde von Person #18.</span></div>
  ${fact("D", "Die Startlage könnte die frühe Selektion erklären. Die Entfernung allein reicht dafür nicht aus.")}
  </div></div></section>
  <section id="lives" class="study-section">
@@ -155,7 +170,11 @@ const slider = byId<HTMLInputElement>("day"),
 function dayChanged() {
   const k = Number(slider.value),
     d = days[k]
-  html("selected-day", num(k) + " · " + num(k * 24) + " h")
+  exact.value = String(k)
+  prev.disabled = k === 0
+  next.disabled = k === Number(slider.max)
+  html("selected-day", num(k * 24) + " h")
+  html("day-action", caseLink(k * 24))
   html(
     "day-summary",
     stat("Lebend", d[0]) +
@@ -176,6 +195,28 @@ function dayChanged() {
     " T",
     k,
   )
+}
+const exact = byId<HTMLInputElement>("exact-day"),
+  prev = byId<HTMLButtonElement>("prev-day"),
+  next = byId<HTMLButtonElement>("next-day")
+exact.onchange = () => {
+  const day = exact.valueAsNumber
+  if (Number.isInteger(day) && day >= 0 && day <= 4800) {
+    if (day > Number(slider.max)) span(day > 48 ? "4800" : "48")
+    slider.value = String(day)
+  }
+  dayChanged()
+}
+exact.onkeydown = (e) => {
+  if (e.key === "Enter") exact.blur()
+}
+prev.onclick = () => {
+  slider.stepDown()
+  dayChanged()
+}
+next.onclick = () => {
+  slider.stepUp()
+  dayChanged()
 }
 slider.oninput = dayChanged
 function span(max: string) {
@@ -225,6 +266,7 @@ subject.onchange = () => reveal(Number(subject.value))
 body.onclick = (e) => {
   const b = (e.target as Element).closest("button")
   if (!b) return
+  if (b.dataset.case) downloadCase(Number(b.dataset.case))
   if (b.dataset.days) span(b.dataset.days)
   if (b.dataset.subject) {
     reveal(Number(b.dataset.subject))
@@ -232,8 +274,13 @@ body.onclick = (e) => {
   }
 }
 island()
-span("4800")
+span("7")
+slider.value = "2"
+dayChanged()
 reveal(alive[0].id)
 pairedStudy("paired", study.paired)
 sightStudy()
 if (study.replication) pairedStudy("replication", study.replication)
+if (embedded)
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="https://"]'))
+    link.target = "_blank"

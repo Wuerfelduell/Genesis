@@ -1,4 +1,5 @@
 import "./style.css"
+import { e01 } from "./case"
 import { importDialog, exportWorld } from "./transfer"
 import {
   guest,
@@ -31,7 +32,7 @@ import {
   savesPanel,
 } from "./panels"
 import type { Metric } from "./charts"
-type View = "home" | "archive" | "compare" | "world"
+type View = "home" | "archive" | "compare" | "world" | "report"
 type Panel = "overview" | "person" | "residents" | "site" | "chronicle" | "research" | "saves"
 let view: View = "home",
   panel: Panel = "overview",
@@ -60,6 +61,7 @@ let lastView = "",
   lastScan = 0,
   lastPanel = 0
 let preferred = 1
+let inspectArrival: number | undefined
 let focusPerson: number | undefined,
   onlyPeriod = false,
   ascending = false,
@@ -327,6 +329,13 @@ async function route() {
   catalog = c
   loaded = Date.now()
   window.scrollTo(0, 0)
+  if (portable && hash === "bericht") {
+    view = "report"
+    document.title = "Forschungsbericht · GENESIS"
+    const active = c.worlds.filter((w) => w.speed).length
+    root.innerHTML = `<main class="report-view"><div><a href="#home" class="button quiet">${icon("ArrowLeft", 17)} Welten</a><span>${active ? num(active) + " aktiv · Simulation läuft weiter" : "Forschungsbericht"}</span></div><iframe title="Forschungsbericht" id="genesis-report" src="./bericht/"></iframe></main>`
+    return
+  }
   if (view === "world") {
     current = catalog.worlds.find((w) => w.id === Number(id)) || null
     if (!current) {
@@ -341,20 +350,42 @@ async function route() {
       lastPanel = 0
       void refresh()
     })
-    await refresh()
+    if (inspectArrival === current.id) {
+      inspectArrival = undefined
+      select(18, null, true)
+    } else await refresh()
   } else {
     document.title = "GENESIS · The Emergence Project"
     if (!chosen.size) c.worlds.slice(0, 3).forEach((w) => chosen.add(w.id))
     dashboard(c, view, metric, chosen)
     lastDashboard = layout(c)
     if (view === "compare") await compare(c, metric, chosen)
+    if (!guest && hash === "e01" && !byId<HTMLDialogElement>("modal").open) {
+      window.history.replaceState(null, "", "#home")
+      try {
+        const study = e01(id ? Number(id) : NaN)
+        importDialog(async (newID) => {
+          if (study.program.tick === 34) inspectArrival = newID
+          await afterCreate(newID)
+        }, study)
+      } catch (e) {
+        problem(e)
+      }
+    }
   }
 }
 const layout = (c: Catalog) => JSON.stringify(c.worlds.map((w) => [w.id, w.name, w.archived]))
 async function scan() {
-  if (ended || view === "world" || !catalog || byId<HTMLDialogElement>("modal").open) return
+  if (
+    ended ||
+    view === "world" ||
+    view === "report" ||
+    !catalog ||
+    byId<HTMLDialogElement>("modal").open
+  )
+    return
   const c = await api<Catalog>("catalog")
-  if (ended || current || location.hash.startsWith("#world/")) return
+  if (ended || current || location.hash.startsWith("#world/") || location.hash === "#bericht") return
   catalog = c
   if (layout(c) !== lastDashboard) {
     await route()
@@ -664,7 +695,7 @@ setInterval(() => {
       lastScan = Date.now()
       void refresh(false)
     }
-  } else if (Date.now() - loaded > 2000) {
+  } else if (view !== "report" && Date.now() - loaded > 2000) {
     loaded = Date.now()
     void scan().catch(problem)
   }

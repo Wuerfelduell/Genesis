@@ -2326,3 +2326,35 @@ select option {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.report-view {
+  display: grid;
+  height: 100vh;
+  height: 100dvh;
+  grid-template-rows: auto 1fr;
+  background: var(--bg);
+}
+.report-view > div {
+  padding: 4px max(8px, 2vw);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.report-view > div a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.report-view > div span {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: right;
+}
+.report-view iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}

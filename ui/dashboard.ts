@@ -96,7 +96,7 @@ export function dashboard(catalog: Catalog, page: Page, metric: Metric, chosen: 
   const empty = page === "home" && !list.length
   const hero = `<section class="hero"><div class="intro"><div class="eyebrow"><span></span> Labor für künstliches Leben</div>
  <h1>Deine erste Welt</h1><p>Beobachte, wie Menschen mit begrenztem Wissen überleben, voneinander lernen und ihre Umgebung verändern.</p>
- ${portable ? `<div class="demo-actions">${btn("example", "Play", "Sofort beobachten", "primary large")}${btn("create", "Plus", "Neue Welt", "secondary large")}</div><a class="report-link" href="./bericht/">${icon("BookOpen", 16)} Forschungsbericht öffnen</a>` : btn("create", "Plus", "Neue Welt", "primary large")}<div class="legend-line">${icon("UsersRound", 16)} 100 Menschen <span>·</span> ${icon("Map", 16)} 512 × 512 Felder</div></div>
+ ${portable ? `<div class="demo-actions">${btn("example", "Play", "Sofort beobachten", "primary large")}${btn("create", "Plus", "Neue Welt", "secondary large")}</div><a class="report-link" href="#bericht">${icon("BookOpen", 16)} Forschungsbericht öffnen</a>` : btn("create", "Plus", "Neue Welt", "primary large")}<div class="legend-line">${icon("UsersRound", 16)} 100 Menschen <span>·</span> ${icon("Map", 16)} 512 × 512 Felder</div></div>
  <div class="sample"><canvas class="preview" data-n="512" data-seed="42"></canvas><div class="compass">N<span>↑</span></div>
  <label>${icon("Scan", 15)} Kartenvorschau &nbsp; / &nbsp; Seed 42</label></div></section>
  <div class="import-row">${btn("import", "ArchiveRestore", "Welt einlesen", "quiet")}</div>
@@ -121,7 +121,7 @@ export function dashboard(catalog: Catalog, page: Page, metric: Metric, chosen: 
            ? `<div class="empty">${icon("Archive", 34)}<h2>Das Archiv ist leer</h2><p>Archivierte Welten behalten alle Speicherstände und Berichte.</p></div>`
            : `<div class="filter"><span>${list.length} ${list.length === 1 ? "Welt" : "Welten"} · ${page === "home" ? "Unabhängige Simulationen" : "Nur lesbar, bis du sie reaktivierst"}</span>${filter}</div><section class="cards">${list.map(card).join("")}</section><p id="no-matches" hidden>Keine passende Welt gefunden.</p>`)
  }
- ${portable ? `<div class="browser-note">${icon("Info", 16)} <span>Die Simulation läuft auf diesem Gerät. Den Tab zum Weiterlaufen geöffnet lassen. Vor dem Schließen pausieren. Beim Löschen der Websitedaten gehen lokale Welten verloren.</span></div>` : ""}<footer class="identity"><span>${icon("Database", 14)} Lokaler Speicher · ${portable ? 'Browser<span class="offline-label"> · Offline bereit</span>' : "SQLite"}</span>${portable ? '<a class="report-link" href="./bericht/">Forschungsbericht</a><a class="report-link" href="./lizenzen.txt">Lizenzen</a>' : ""}<span>${esc(catalog.model)}</span></footer></main>`,
+ ${portable ? `<div class="browser-note">${icon("Info", 16)} <span>Die Simulation läuft auf diesem Gerät. Den Tab zum Weiterlaufen geöffnet lassen. Vor dem Schließen pausieren. Beim Löschen der Websitedaten gehen lokale Welten verloren.</span></div>` : ""}<footer class="identity"><span>${icon("Database", 14)} Lokaler Speicher · ${portable ? 'Browser<span class="offline-label"> · Offline bereit</span>' : "SQLite"}</span>${portable ? '<a class="report-link" href="#bericht">Forschungsbericht</a><a class="report-link" href="./lizenzen.txt" target="_blank" rel="noopener">Lizenzen</a>' : ""}<span>${esc(catalog.model)}</span></footer></main>`,
   )
   previews()
   const search = byId<HTMLInputElement>("search-world")
