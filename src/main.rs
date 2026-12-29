@@ -14,6 +14,15 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Command {
+    /// Datenbank nur lesend prüfen, auf Wunsch jeden gespeicherten Zustand nachrechnen
+    Verify {
+        #[arg(long, default_value = "data/genesis.sqlite")]
+        db: PathBuf,
+        #[arg(long)]
+        world: Option<i64>,
+        #[arg(long)]
+        replay: bool,
+    },
     /// Hardwaremessung, je Probe in einem eigenen Prozess
     Bench {
         #[arg(long, default_value = "100,500,1000,5000,10000", value_delimiter = ',')]
@@ -109,6 +118,10 @@ fn main() -> Result<()> {
         port: 8731,
         no_open: false,
     }) {
+        Command::Verify { db, world, replay } => {
+            let checked = genesis::storage::verify_database(&db, world, replay)?;
+            println!("{}", serde_json::to_string_pretty(&checked)?);
+        }
         Command::Bench {
             populations,
             seed,

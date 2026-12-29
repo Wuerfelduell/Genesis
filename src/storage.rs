@@ -14,6 +14,10 @@ use std::{
     time::Duration,
 };
 
+#[path = "verify.rs"]
+mod verify;
+pub use verify::{Verification, verify_database};
+
 pub type WorldId = i64;
 #[derive(Clone)]
 pub struct Store(Arc<Mutex<Connection>>);
