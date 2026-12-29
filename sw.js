@@ -1,6 +1,6 @@
 // The site build injects a content version. Keep old open sessions on one consistent
 // UI / engine pair. Activation waits for them to close, without interrupting a run.
-const version = "e8610e652e38eb"
+const version = "0ee5d0a6f943db"
 const scope = self.registration.scope
 const prefix = "genesis-static-" + scope + "-"
 const cacheName = prefix + version
