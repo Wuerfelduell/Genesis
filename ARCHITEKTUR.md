@@ -108,3 +108,18 @@ Der optionale kurzlebige Lesezugang in `phone.rs` erfordert eine Aktion am PC. E
 | Studien und Bericht | `main.rs`, `experiment.rs`, `statistics.rs`, `research.rs`, `benchmark.rs`, `scripts/`, `examples/visibility.rs`, `ui/report*.ts`, `ui/evidence.ts` | Paarung, Zensierung, Nachvollziehbarkeit und negative Ergebnisse |
 
 Pfadlose Rust-Dateien in der Tabelle liegen in `src/`, TypeScript- und CSS-Dateien in `ui/`. Abhängigkeiten sind mit `Cargo.lock` und `package-lock.json` festgelegt. Weitere Regeln stehen in [AGENTS.md](AGENTS.md).
+
+
+## ADR 07 · Nachrechenbare Fallstudie und Versionsgrenzen
+
+Der Bericht zeigt archivierte Beobachtungen aus 0.1.0. Der Weg von einer Grafik zurück zur Simulation verwendet getrennte Referenzwerte aus Modell 0.1.1. `examples/timeline.rs` simuliert die Referenz von Anfang an mit dem portablen Profil. Es prüft die fünf Tagesreihen gegen `docs/daten/studie.json` und das Ende gegen den mit WebAssembly verglichenen Abdruck. Die resultierende `docs/daten/e01-zeitpunkte.json` enthält nur Konfiguration und Zeilen `[Stunde, Lebende, Ereigniszahl, Weltabdruck]`. `ui/case.ts` übersetzt einen zulässigen Zeitpunkt in eine gewöhnliche Übertragungsdatei.
+
+`#e01/34` öffnet eine Vorschau. Erst nach Bestätigung entsteht ein neuer Lauf. Die für diese Ansicht ausgewählte Person 18 ist eine Kameraeinstellung nach erfolgreicher Prüfung. Das Modell verarbeitet weder den erwarteten Bestand noch eine Vorgabe zu ihrem Verhalten. Es folgt bei allen Zeitpunkten denselben Schritten wie andere Welten. Die Datei enthält keine Rückspielanweisungen für einzelne Aktionen. Über `#bericht` bleibt die Anwendung mit ihren Workern geladen. Das eingebettete Dokument zeigt ausschließlich den öffentlichen Beispielbericht.
+
+## ADR 08 · Kontrollierter Verlustversuch außerhalb des Regelbetriebs
+
+`src/loss.rs` ist ein ausschließlich nativer Forschungseinstieg mit eigenem Plan `loss-1`. Er berechnet einen gemeinsamen Vorlauf und kopiert den Zustand für jede Vergleichsgruppe. Die Auswahl der beiden Personen liest die momentan verfügbaren Fertigkeiten der Ausgangswelt und eine eigene, vom Weltgenerator getrennte Zufallsfolge. Sie verwendet keine späteren Konsequenzen und keine Mustererkennung. Die Kontrollgruppe benutzt denselben `State::step` wie der gewöhnliche Lauf.
+
+Nur in den ausdrücklich gewählten Interventionskopien entfernt der Forschungsbefehl eine Person vor der ersten Folgestunde. Das Inventar bleibt auf dem Feld. Der reguläre Schritt berechnet die übrige Welt. Die experimentelle Entnahme wird als erstes Ereignis dieser Stunde in die Beobachtung eingefügt und mit `Cause::ExperimentalLoss` und dem deutschen Typ `Eingriff` gekennzeichnet. Die neue Variante steht am Ende der Enumeration, um vorhandene Binärwerte beizubehalten. Die Auswertung trennt natürliche Todesfälle und Eingriff. Es gibt keinen Befehl für eine Entnahme im Dashboard oder in der regulären Weltlogik.
+
+Die getrennten Forschungsexporte enthalten die gemeinsame Vorgeschichte, die Ereignisse nach der Verzweigung und je Stunde die vertretenen Handlungsarten. `scripts/audit_loss.py` prüft die Auswahl und die Endpunkte aus den Rohdaten, berechnet die Statistik erneut und kann jede unangetastete Kontrolle über das gewöhnliche CLI wiederholen. Die Dateien werden als Versuchsausgabe behandelt. Die allgemeine Übertragungsdatei kennt keine Entnahmen und importiert ausschließlich Verläufe aus normalen Welten.

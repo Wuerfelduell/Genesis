@@ -1,0 +1,572 @@
+{
+  "replay_controls": true,
+  "prefix_events": 41091,
+  "checked": [
+    {
+      "seed": 510001,
+      "group": "Kontrolle",
+      "missing": {
+        "Heat": 52
+      },
+      "unique_lost": [],
+      "events": 10319,
+      "hours": 5760
+    },
+    {
+      "seed": 510001,
+      "group": "Breite",
+      "missing": {
+        "Ask": 146,
+        "Cooperate": 444,
+        "Heat": 44
+      },
+      "unique_lost": [],
+      "events": 11666,
+      "hours": 5760
+    },
+    {
+      "seed": 510001,
+      "group": "Zufall",
+      "missing": {
+        "Heat": 8
+      },
+      "unique_lost": [],
+      "events": 12192,
+      "hours": 5760
+    },
+    {
+      "seed": 510002,
+      "group": "Kontrolle",
+      "missing": {
+        "Help": 3131,
+        "Reproduce": 2266
+      },
+      "unique_lost": [],
+      "events": 19102,
+      "hours": 5760
+    },
+    {
+      "seed": 510002,
+      "group": "Breite",
+      "missing": {
+        "Defend": 87,
+        "Help": 1620,
+        "Reproduce": 1823
+      },
+      "unique_lost": [],
+      "events": 18660,
+      "hours": 5760
+    },
+    {
+      "seed": 510002,
+      "group": "Zufall",
+      "missing": {
+        "Help": 1034,
+        "Reproduce": 2316
+      },
+      "unique_lost": [],
+      "events": 18978,
+      "hours": 5760
+    },
+    {
+      "seed": 510003,
+      "group": "Kontrolle",
+      "missing": {
+        "Give": 444,
+        "Heat": 594
+      },
+      "unique_lost": [],
+      "events": 12597,
+      "hours": 5760
+    },
+    {
+      "seed": 510003,
+      "group": "Breite",
+      "missing": {
+        "Give": 586,
+        "Heat": 2341,
+        "Reproduce": 2782
+      },
+      "unique_lost": [],
+      "events": 12290,
+      "hours": 5760
+    },
+    {
+      "seed": 510003,
+      "group": "Zufall",
+      "missing": {
+        "Heat": 2437,
+        "Reproduce": 3333
+      },
+      "unique_lost": [],
+      "events": 14839,
+      "hours": 5760
+    },
+    {
+      "seed": 510004,
+      "group": "Kontrolle",
+      "missing": {
+        "Help": 1370,
+        "Reproduce": 1338
+      },
+      "unique_lost": [],
+      "events": 21178,
+      "hours": 5760
+    },
+    {
+      "seed": 510004,
+      "group": "Breite",
+      "missing": {
+        "Heat": 3861,
+        "Help": 391,
+        "Reproduce": 73
+      },
+      "unique_lost": [],
+      "events": 21284,
+      "hours": 5760
+    },
+    {
+      "seed": 510004,
+      "group": "Zufall",
+      "missing": {
+        "Heat": 227,
+        "Help": 676
+      },
+      "unique_lost": [],
+      "events": 19512,
+      "hours": 5760
+    },
+    {
+      "seed": 510005,
+      "group": "Kontrolle",
+      "missing": {
+        "Ask": 3444,
+        "Give": 577,
+        "Heat": 372,
+        "Reproduce": 2334
+      },
+      "unique_lost": [],
+      "events": 8908,
+      "hours": 5760
+    },
+    {
+      "seed": 510005,
+      "group": "Breite",
+      "missing": {
+        "Ask": 954,
+        "Give": 1576,
+        "Heat": 420,
+        "Reproduce": 1762
+      },
+      "unique_lost": [],
+      "events": 8523,
+      "hours": 5760
+    },
+    {
+      "seed": 510005,
+      "group": "Zufall",
+      "missing": {
+        "Ask": 404,
+        "Heat": 22,
+        "Reproduce": 547
+      },
+      "unique_lost": [],
+      "events": 10215,
+      "hours": 5760
+    },
+    {
+      "seed": 510006,
+      "group": "Kontrolle",
+      "missing": {
+        "Heat": 3382,
+        "Help": 868,
+        "Reproduce": 494
+      },
+      "unique_lost": [],
+      "events": 24050,
+      "hours": 5760
+    },
+    {
+      "seed": 510006,
+      "group": "Breite",
+      "missing": {
+        "Heat": 2861,
+        "Help": 635,
+        "Reproduce": 263
+      },
+      "unique_lost": [],
+      "events": 23027,
+      "hours": 5760
+    },
+    {
+      "seed": 510006,
+      "group": "Zufall",
+      "missing": {
+        "Heat": 1080,
+        "Help": 113,
+        "Reproduce": 2170
+      },
+      "unique_lost": [],
+      "events": 23339,
+      "hours": 5760
+    },
+    {
+      "seed": 510007,
+      "group": "Kontrolle",
+      "missing": {
+        "Give": 1645,
+        "Heat": 2279,
+        "Reproduce": 1930,
+        "Warn": 522
+      },
+      "unique_lost": [],
+      "events": 14931,
+      "hours": 5760
+    },
+    {
+      "seed": 510007,
+      "group": "Breite",
+      "missing": {
+        "Give": 1645,
+        "Heat": 2188,
+        "Reproduce": 4902,
+        "Warn": 937
+      },
+      "unique_lost": [],
+      "events": 16542,
+      "hours": 5760
+    },
+    {
+      "seed": 510007,
+      "group": "Zufall",
+      "missing": {
+        "Give": 44,
+        "Heat": 871,
+        "Reproduce": 3724,
+        "Warn": 250
+      },
+      "unique_lost": [],
+      "events": 13240,
+      "hours": 5760
+    },
+    {
+      "seed": 510008,
+      "group": "Kontrolle",
+      "missing": {
+        "Help": 1199
+      },
+      "unique_lost": [],
+      "events": 21810,
+      "hours": 5760
+    },
+    {
+      "seed": 510008,
+      "group": "Breite",
+      "missing": {
+        "Help": 2711
+      },
+      "unique_lost": [],
+      "events": 19393,
+      "hours": 5760
+    },
+    {
+      "seed": 510008,
+      "group": "Zufall",
+      "missing": {
+        "Drop": 1924,
+        "Help": 510
+      },
+      "unique_lost": [],
+      "events": 19378,
+      "hours": 5760
+    },
+    {
+      "seed": 510009,
+      "group": "Kontrolle",
+      "missing": {
+        "Give": 889,
+        "Reproduce": 3377
+      },
+      "unique_lost": [],
+      "events": 12528,
+      "hours": 5760
+    },
+    {
+      "seed": 510009,
+      "group": "Breite",
+      "missing": {
+        "Give": 1004,
+        "Reproduce": 2788
+      },
+      "unique_lost": [],
+      "events": 13802,
+      "hours": 5760
+    },
+    {
+      "seed": 510009,
+      "group": "Zufall",
+      "missing": {
+        "Reproduce": 3259
+      },
+      "unique_lost": [],
+      "events": 15768,
+      "hours": 5760
+    },
+    {
+      "seed": 510010,
+      "group": "Kontrolle",
+      "missing": {
+        "Heat": 800,
+        "Help": 2215,
+        "Reproduce": 3121
+      },
+      "unique_lost": [],
+      "events": 12699,
+      "hours": 5760
+    },
+    {
+      "seed": 510010,
+      "group": "Breite",
+      "missing": {
+        "Heat": 894,
+        "Help": 1229,
+        "Reproduce": 1518
+      },
+      "unique_lost": [],
+      "events": 16386,
+      "hours": 5760
+    },
+    {
+      "seed": 510010,
+      "group": "Zufall",
+      "missing": {
+        "Heat": 385,
+        "Help": 698,
+        "Reproduce": 934
+      },
+      "unique_lost": [],
+      "events": 17400,
+      "hours": 5760
+    },
+    {
+      "seed": 510011,
+      "group": "Kontrolle",
+      "missing": {
+        "Exchange": 3350,
+        "Heat": 27,
+        "Help": 441,
+        "Reproduce": 1854,
+        "Warn": 62
+      },
+      "unique_lost": [],
+      "events": 18281,
+      "hours": 5760
+    },
+    {
+      "seed": 510011,
+      "group": "Breite",
+      "missing": {
+        "Exchange": 5466,
+        "Give": 1,
+        "Help": 978,
+        "Reproduce": 892,
+        "Warn": 656
+      },
+      "unique_lost": [],
+      "events": 15618,
+      "hours": 5760
+    },
+    {
+      "seed": 510011,
+      "group": "Zufall",
+      "missing": {
+        "Exchange": 4635,
+        "Help": 762,
+        "Reproduce": 2514
+      },
+      "unique_lost": [],
+      "events": 17648,
+      "hours": 5760
+    },
+    {
+      "seed": 510012,
+      "group": "Kontrolle",
+      "missing": {
+        "Ask": 11,
+        "Give": 708,
+        "Heat": 4210,
+        "Help": 2602,
+        "Reproduce": 379
+      },
+      "unique_lost": [],
+      "events": 18715,
+      "hours": 5760
+    },
+    {
+      "seed": 510012,
+      "group": "Breite",
+      "missing": {
+        "Ask": 14,
+        "Give": 126,
+        "Heat": 1559,
+        "Help": 1525
+      },
+      "unique_lost": [],
+      "events": 21512,
+      "hours": 5760
+    },
+    {
+      "seed": 510012,
+      "group": "Zufall",
+      "missing": {
+        "Ask": 11,
+        "Give": 376,
+        "Heat": 4913,
+        "Help": 1212,
+        "Reproduce": 4218
+      },
+      "unique_lost": [
+        "Heat"
+      ],
+      "events": 21449,
+      "hours": 5760
+    },
+    {
+      "seed": 510013,
+      "group": "Kontrolle",
+      "missing": {
+        "Heat": 3361,
+        "Reproduce": 1466
+      },
+      "unique_lost": [],
+      "events": 21610,
+      "hours": 5760
+    },
+    {
+      "seed": 510013,
+      "group": "Breite",
+      "missing": {
+        "Heat": 1753,
+        "Reproduce": 142
+      },
+      "unique_lost": [],
+      "events": 21345,
+      "hours": 5760
+    },
+    {
+      "seed": 510013,
+      "group": "Zufall",
+      "missing": {
+        "Give": 1182,
+        "Heat": 4637,
+        "Reproduce": 3650
+      },
+      "unique_lost": [],
+      "events": 24162,
+      "hours": 5760
+    },
+    {
+      "seed": 510014,
+      "group": "Kontrolle",
+      "missing": {
+        "Ask": 1,
+        "Give": 456
+      },
+      "unique_lost": [],
+      "events": 11465,
+      "hours": 5760
+    },
+    {
+      "seed": 510014,
+      "group": "Breite",
+      "missing": {
+        "Give": 147,
+        "Heat": 152,
+        "Warn": 1212
+      },
+      "unique_lost": [],
+      "events": 10186,
+      "hours": 5760
+    },
+    {
+      "seed": 510014,
+      "group": "Zufall",
+      "missing": {
+        "Give": 375
+      },
+      "unique_lost": [],
+      "events": 10873,
+      "hours": 5760
+    },
+    {
+      "seed": 510015,
+      "group": "Kontrolle",
+      "missing": {
+        "Heat": 3929,
+        "Reproduce": 1869
+      },
+      "unique_lost": [],
+      "events": 21254,
+      "hours": 5760
+    },
+    {
+      "seed": 510015,
+      "group": "Breite",
+      "missing": {
+        "Heat": 4006,
+        "Reproduce": 1141
+      },
+      "unique_lost": [
+        "Heat"
+      ],
+      "events": 17156,
+      "hours": 5760
+    },
+    {
+      "seed": 510015,
+      "group": "Zufall",
+      "missing": {
+        "Heat": 2219,
+        "Reproduce": 3167
+      },
+      "unique_lost": [],
+      "events": 22283,
+      "hours": 5760
+    },
+    {
+      "seed": 510016,
+      "group": "Kontrolle",
+      "missing": {
+        "Drop": 63,
+        "Reproduce": 1939
+      },
+      "unique_lost": [],
+      "events": 19958,
+      "hours": 5760
+    },
+    {
+      "seed": 510016,
+      "group": "Breite",
+      "missing": {
+        "Drop": 16,
+        "Reproduce": 3236
+      },
+      "unique_lost": [],
+      "events": 16723,
+      "hours": 5760
+    },
+    {
+      "seed": 510016,
+      "group": "Zufall",
+      "missing": {
+        "Drop": 96,
+        "Reproduce": 284
+      },
+      "unique_lost": [],
+      "events": 19203,
+      "hours": 5760
+    }
+  ],
+  "hours": 276480,
+  "events": 813997
+}

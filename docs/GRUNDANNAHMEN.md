@@ -2,6 +2,8 @@
 
 Diese Datei beschreibt Kategorie A, die gesetzten Regeln von GENESIS 0.1.0. Zahlen sind Arbeitsannahmen für ein künstliches Modell. Sie wurden nicht an menschlichen Studien kalibriert. Eine Änderung der Regeln erfordert eine neue Versionskennung und eine getrennte Auswertung.
 
+Für neue Welten verwendet Version 0.1.1 dieselben Modellregeln und Koeffizienten mit einer gemeinsamen Softwareimplementierung von Sinus und Potenz auf PC und WebAssembly. Dies ist eine numerische Modelländerung. Die historischen Reihen behalten ihr eigenes Rechenprofil. Siehe [Reproduzierbarkeit](REPRODUZIERBARKEIT.md).
+
 ## Maßstab und Ausgangslage
 
 Ein Rasterfeld ist eine abstrakte lokale Reichweite. Gegenstandslängen und Massen sind modellinterne Meter und Kilogramm. Die Rasterweite ist nicht geographisch kalibriert. Die rechteckige Außenwelt ist unbegehbar. Distanzen verwenden die größere der beiden Achsendifferenzen. Ein Zug erreicht maximal einen der acht Nachbarn, auch diagonal. Die anfängliche Rastergröße ist 512 × 512. Quadratische Kantenlängen von 32 bis 2048 sind zugelassen.

@@ -1,6 +1,6 @@
 # Emergenz messen
 
-Modell `genesis-0.1.0`, Auswertung `detectors-1`. Maßgeblich sind `src/analysis.rs`, `src/observer.rs` und die zugehörigen Positiv- und Negativtests. Beobachter lesen abgeschlossene Schritte. Entscheidungen kennen weder Messungen noch Detektoren. Ein Regressionstest vergleicht den Zustandsabdruck mit und ohne Beobachter.
+Modelle `genesis-0.1.0` und `genesis-0.1.1`, Auswertung `detectors-1`. Maßgeblich sind `src/analysis.rs`, `src/observer.rs` und die zugehörigen Positiv- und Negativtests. Beobachter lesen abgeschlossene Schritte. Entscheidungen kennen weder Messungen noch Detektoren. Ein Regressionstest vergleicht den Zustandsabdruck mit und ohne Beobachter.
 
 ## Was gilt als Befund?
 

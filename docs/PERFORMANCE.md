@@ -58,3 +58,24 @@ Mediane. Reale Sekunden im Nenner, Modellstunden im Zähler. Die Spannweite enth
 **D ·** Größere Startbestände bei fester Fläche erhöhen auch die lokale Dichte. Der Durchsatz ist deshalb keine isolierte Skalierungskurve der Agentenzahl. Die 72 Stunden mit vielen Todesfällen unterschätzen womöglich die Kosten einer länger stabilen großen Bevölkerung. Geteilte SQLite-Schreibzeit, Rendering, Temperaturbegrenzung des Rechners und mehrere laufende Welten können die beobachtete Geschwindigkeit senken. Für E01 belegte die eigentliche SQLite-Datei nach 4.800 Tagen 81.862.656 Bytes mit 18 Zuständen. Das kurzfristige Wachstum ist keine Langzeitprognose.
 
 Als nächste Messungen sind konstante Startdichte bei variabler Fläche, Belastung durch große Netzwerkkomponenten, Zeit für Archivabfragen und parallele Schreibvorgänge sinnvoll. Für neue Optimierungen bleiben vollständige Wahrnehmung, Zufallsreihenfolge und Entscheidungen verbindlich. Werden sie geändert, beginnt eine neue Modellreihe.
+
+
+## Nachmessung der ausgelieferten Rechenversion 0.1.1
+
+**A ·** [25 weitere Einzelmessungen](daten/benchmark-011.csv) mit dem portablen Rechenprofil aus `911713a`, Seed 42 und denselben fünf Ausgangsgrößen, 72 Stunden und fünf unabhängigen Prozessen pro Größe. Der spätere E05-Zweig war nicht aktiv. Die zusätzliche Messung dient der Einordnung des veröffentlichten Modells. Die obige historische Vorher-Nachher-Reihe bleibt unverändert.
+
+**B ·** Mediane der fünf Durchgänge. Speicher in MiB, Zeiten in ms. Die Chronikspalte enthält KiB pro Modelltag vor Kompression.
+
+| Start | Lebend | h/s | CPU | Arbeitssatz | Stand | Wahrnehmung | Entscheidung | Weg | Sozial | Chronik |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 100 | 48 | 2.226,9 | 15,6 | 9,0 | 1,181 | 4,9 | 4,4 | 0,121 | 0,090 | 20,3 |
+| 500 | 287 | 687,5 | 62,5 | 13,1 | 1,601 | 29,4 | 29,1 | 0,626 | 1,815 | 132,9 |
+| 1.000 | 591 | 306,5 | 218,8 | 18,7 | 2,164 | 69,3 | 70,5 | 1,229 | 5,741 | 352,2 |
+| 5.000 | 2.945 | 38,2 | 1.625,0 | 64,4 | 6,804 | 667,5 | 558,8 | 7,220 | 86,919 | 2.710,1 |
+| 10.000 | 5.925 | 11,6 | 2.859,4 | 119,1 | 12,581 | 2.753,8 | 1.626,2 | 25,004 | 265,936 | 5.853,0 |
+
+Die fünf Endabdrücke je Größe sind identisch. Für die früheren und aktuellen Profile stimmen bei den fünf Größen die Zahlen Lebender, Entscheidungen und Ereignisse überein. Das ist keine Prüfung jedes Zwischenzustands. Bei 10.000 Startpersonen schwankte der Durchsatz zwischen 6,82 und 13,33 h/s. Der Median der Wandzeit betrug dort 6.203 ms. Die Spalten für Teilschritte beruhen auf Wandzeiten und lassen sich nicht mit der Prozess-CPU addieren.
+
+**B · Browser.** Nach dem Start aus dem lokalen statischen Build und Abschalten des Netzwerks rechnete Chrome im mobilen Testfenster die 115.200 Stunden der Fallstudie in einem Test einschließlich Laden in 122,6 s nach. Der Test erzeugte 20 Sicherungen und prüfte nach dem Neuladen Endabdruck, Ereigniszahl und einen frühen Abzweig. Das ist ein einzelner Desktop-Durchlauf mit Speicherzugriffen, keine Geräteprognose. Nachvollziehbar mit `node scripts/test-century.mjs` nach `npm run site`.
+
+**D ·** Insbesondere bei 10.000 Personen sind Prozesszeit und Wandzeit deutlich verschieden. Zeitweise Systemlast und Temperatur sind nicht kontrolliert. Aus der Differenz zur älteren Messung lässt sich kein isolierter Einfluss der numerischen Bibliothek ableiten.

@@ -4,6 +4,7 @@ import { mkdtemp } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { once } from "node:events"
+import { createConnection } from "node:net"
 import { createInterface } from "node:readline"
 let base, child, exited
 const api = async (op, params = {}) => {
@@ -219,6 +220,19 @@ test("Lokale Vorschau erlaubt nur eine Welt, bleibt schreibgeschützt und ist wi
   await page.click("dialog button[type=submit]")
   const url = new URL(await page.locator(".address-link").getAttribute("href"))
   expect(url.hostname).toBe("127.0.0.1")
+  const listening = () =>
+    new Promise((resolve, reject) => {
+      const client = createConnection({ port: Number(url.port), host: url.hostname })
+      client.once("connect", () => {
+        client.destroy()
+        resolve(true)
+      })
+      client.once("error", (e) => {
+        if (e.code === "ECONNREFUSED") resolve(false)
+        else reject(e)
+      })
+    })
+  expect(await listening()).toBe(true)
   const token = url.hash.split("/")[2]
   expect(token).toMatch(/^[a-f0-9]{48}$/)
   const guest = await context.newPage()
@@ -255,16 +269,30 @@ test("Lokale Vorschau erlaubt nur eine Welt, bleibt schreibgeschützt und ist wi
   await api("step", { id })
   expect((await (await query({ op: "frame", id })).json()).time.tick).toEqual(1)
   await guest.close()
+  const stopped = page.waitForResponse(
+    (r) => r.url() === base + "phone" && r.request().postDataJSON().op === "stop",
+  )
   await page.click("dialog button[type=submit]")
   await expect(page.locator("dialog")).toBeHidden()
-  await expect
-    .poll(async () => {
-      try {
-        return (await query({ op: "catalog" })).ok
-      } catch {
-        return false
-      }
+  const response = await stopped
+  expect(response.ok()).toBe(true)
+  expect((await response.json()).current).toBeNull()
+  // The token is revoked synchronously, the listener exits its receive loop
+  // separately. Require a refused fresh connection before checking the old URL.
+  await expect.poll(listening).toBe(false)
+  const denied = await page.request
+    .post(url.origin + "/api", {
+      headers: { "X-Genesis": "1", "X-Genesis-Key": token },
+      data: { op: "catalog" },
+      timeout: 6000,
     })
-    .toBe(false)
+    .then(
+      (r) => r.status() >= 400 && r.status() < 500,
+      (e) => {
+        if (!/ECONNREFUSED|ECONNRESET|socket hang up/.test(e.message)) throw e
+        return true
+      },
+    )
+  expect(denied).toBe(true)
   expect((await api("frame", { id: other.id })).time.tick).toEqual(0)
 })

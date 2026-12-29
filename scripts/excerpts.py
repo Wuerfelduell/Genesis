@@ -27,11 +27,14 @@ def excerpts(base: Path, folder: Path):
                  - action["cost"] * (1 + 0.5 * sorio["genome"]["loss"]))
         require(abs(value - action["score"]) < 1e-6, "Nutzenrechnung")
     selected = {}
+    first_day = []
     seen = set()
     with gzip.open(home / "events.jsonl.gz", "rt", encoding="utf-8") as file:
         for line in file:
             event = json.loads(line)
             k, tick = event["kind"], event["tick"]
+            if tick <= 24:
+                first_day.append(event)
             if (k not in seen or k in {"Muster", "Konflikt"} or
                 (tick == 958 and k == "Lernen" and 102 in event["people"]) or
                 (tick == 35 and k == "Tod" and 18 in event["people"]) or
@@ -39,6 +42,24 @@ def excerpts(base: Path, folder: Path):
                 (k in {"Geburt", "Tod"} and tick >= 111504)):
                 selected[event["seq"]] = event
             seen.add(k)
+    first_snapshot = load(home / "snapshot-24.json")
+    require(first_snapshot["events"] == len(first_day), "Erster Tag")
+    day = select(first_snapshot, "model state_hash seed summary current_skills events")
+    day["chronicle"] = first_day
+    lives = {p["id"]: p for p in first["lives"]}
+    day["people_at_24"] = [dict(id=p["id"], name=p["name"],
+                                 health=p["body"]["health"], hunger=p["body"]["hunger"],
+                                 thirst=p["body"]["thirst"]) for p in first_snapshot["survivors"]]
+    thirsty = [p["id"] for p in day["people_at_24"] if p["thirst"] > 0.92]
+    day["follow_up_at_48"] = [dict(id=i, first_drink=lives[i]["first_drink"]
+                                    if (lives[i]["first_drink"] or 49) <= 48 else None,
+                                    dead=lives[i]["died"] is not None and lives[i]["died"] <= 48)
+                               for i in thirsty]
+    require(len(thirsty) == day["summary"]["critical"] == 52, "Durstschwelle Tag 1")
+    require([p["id"] for p in day["follow_up_at_48"] if not p["dead"]] == [98],
+            "Gegenbeispiel Tag 2")
+    (folder / "e01-tag1.json").write_text(json.dumps(day, ensure_ascii=False, indent=2) + "\n",
+                                          encoding="utf-8")
     output = {"state_hash": first["state_hash"], "decision_person": 169, "decision": decision,
               "loss": sorio["genome"]["loss"],
               "counts": first["counts"], "losses": first["lost_globally"],

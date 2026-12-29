@@ -2,9 +2,11 @@
 
 **GENESIS · 29. Dezember 2026 · Modell `genesis-0.1.0` · Auswertung `detectors-1`**
 
-[Interaktiver Bericht](https://wuerfelduell.github.io/Genesis/bericht/) · [Daten](daten/) · [Protokoll E01/E02](VERSUCHSPLAN.md) · [Folgeprotokoll E03/E04](FOLGEVERSUCHE.md) · [Messregeln](EMERGENZ.md) · [Wiederholung](EXPERIMENTE.md)
+[Interaktiver Bericht](https://wuerfelduell.github.io/Genesis/bericht/) · [Daten](daten/) · [Protokoll E01/E02](VERSUCHSPLAN.md) · [Folgeprotokoll E03/E04](FOLGEVERSUCHE.md) · [Messregeln](EMERGENZ.md) · [Wiederholung](EXPERIMENTE.md) · [Plattformvergleich](REPRODUZIERBARKEIT.md)
 
 **B ·** 100 Menschen starteten in Welt 42. Nach zwei Tagen lebten noch 49. In hundert Jahren gab es 79 Geburten und 174 Todesfälle. Fünf Nachkommen lebten am Ende. **C ·** Einzelne Paare ernteten und tauschten über Jahre miteinander. Zwei Lernverbindungen lagen auf derselben Elternlinie. Der Test auf zeitgleiche verschiedene Tätigkeitsschwerpunkte schlug in keiner der 113 Langzeitwelten an. **D ·** Diese Daten reichen für die Feststellung einer komplexen Gesellschaft nicht aus. Insbesondere fehlen belastbare Belege für eine verbindliche Regel, eine Autoritätsrolle, ein allgemein akzeptiertes Zahlungsmittel und dauerhafte Arbeitsteilung.
+
+Der [erste Modelltag](TAG_01.md) ist mit sämtlichen 38 Chronikeinträgen separat dokumentiert. Der spätere [Verlustversuch E05](VERLUSTERGEBNISSE.md) verwendet ein anderes Rechenprofil und einen gezielten Eingriff. Seine Zahlen sind hier ausgeklammert.
 
 ## Was haben wir untersucht?
 
@@ -48,7 +50,7 @@ Ein identischer Abdruck überprüft die Reproduktion. Ob die Regeln sinnvoll sin
 | 4–7 Schritte | 23 | 20 | 20 |
 | Mindestens 8 Schritte | 17 | 17 | 17 |
 
-**B · Gegenbeispiel.** Ariio (#18) starb in Stunde 35 durstig auf einem Feld in Trinkreichweite. Die Wiederholung bis Stunde 34 zeigt in den Stunden 31–34 vier Aktionen Richtung Wasser. Zuletzt betrugen Gesundheit und Durst rund 0,014 und 1,60. Vor der nächsten Handlung wirkte der Stoffwechsel. Zu reproduzieren mit `genesis run --seed 42 --hours 34 --inspect 18` und einer zweiten Ausführung bis Stunde 35.
+**B · Gegenbeispiel.** Ariio (#18) starb in Stunde 35 durstig auf einem Feld in Trinkreichweite. Die Wiederholung bis Stunde 34 zeigt in den Stunden 31–34 vier Aktionen Richtung Wasser. Zuletzt betrugen Gesundheit und Durst rund 0,014 und 1,60. Vor der nächsten Handlung wirkte der Stoffwechsel. Zu reproduzieren mit `genesis run --legacy-math --seed 42 --hours 34 --inspect 18` und einer zweiten Ausführung bis Stunde 35. Die [geprüfte Browserwiederholung ab Stunde 34](https://wuerfelduell.github.io/Genesis/#e01/34) nutzt Modell 0.1.1 und startet mit einem Blick auf Ariio.
 
 **D ·** Der Abstand ist ein starker Hinweis auf ein frühes Suchproblem. Die Lage allein erklärt die Todesfälle nicht. Zu untersuchen sind Anfangsreserven, Sichtblockaden, Aufmerksamkeit, Laufzeiten und die Abfolge von Stoffwechsel und Entscheidung. Wasser ist in dieser Version lokal erreichbar, wird aber nicht aus einer endlichen Wassermenge entnommen.
 
