@@ -222,7 +222,7 @@ pub fn handle(engine: &Engine, req: Request) -> Result<Output> {
         Frame{id,layer,person,cell}=>engine.access(id,|l|frame(l,layer.as_deref().unwrap_or("land"),person,cell)),
         Raster{id}=>engine.access(id,|l|Ok(Output{mime:"application/octet-stream",bytes:l.state.world.map.raster()})),
         Events{id,before,kind,limit}=>engine.access(id,|l|Output::json(db.events(id,&l.buffer,before.unwrap_or(u64::MAX),kind.as_deref().unwrap_or(""),limit.unwrap_or(50).clamp(1,500))?)),
-        History{id,limit}=>engine.access(id,|l|Output::json(db.points(id,&l.buffer,limit.unwrap_or(240).clamp(1,50000))?)),
+        History{id,limit}=>Output::json(engine.history(id,limit.unwrap_or(240).clamp(1,50000))?),
         Report{id,period,at}=>engine.access(id,|l|Output::json(db.report(id,&l.buffer,&l.state,&period,at.unwrap_or(l.state.world.tick))?)),
         Analysis{id}=>engine.access(id,|l|{
             let o=&l.state.observer;let a=&o.analysis;

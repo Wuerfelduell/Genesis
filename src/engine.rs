@@ -104,6 +104,16 @@ impl Engine {
         live.touched = Instant::now();
         f(&live)
     }
+    /// Compare archived or inactive histories without allocating their terrain and population.
+    pub fn history(&self, id: WorldId, limit: usize) -> Result<Vec<crate::observer::Summary>> {
+        let session = self.pool.lock().map_err(poisoned)?.get(&id).cloned();
+        if let Some(s) = session {
+            let live = s.lock().map_err(poisoned)?;
+            self.db.points(id, &live.buffer, limit)
+        } else {
+            self.db.points(id, &Buffer::default(), limit)
+        }
+    }
     pub fn prune(&self, idle: Duration) -> Result<()> {
         self.pool.lock().map_err(poisoned)?.retain(|_, s| {
             if Arc::strong_count(s) > 1 {
@@ -142,9 +152,13 @@ impl Engine {
         name: &str,
         changes: &serde_json::Value,
     ) -> Result<WorldId> {
+        // A historical checkpoint can be recovered independently of a damaged newest save.
+        if save.is_some() {
+            return self.db.branch(id, save, name, changes).map(|(new, _)| new);
+        }
         let source = self.attach(id)?;
         let mut live = source.lock().map_err(poisoned)?;
-        if save.is_none() && live.dirty {
+        if live.dirty {
             live.persist(&self.db, id, "resume", "Fortsetzen")?;
         }
         let (new, _) = self.db.branch(id, save, name, changes)?;
@@ -286,6 +300,24 @@ impl Engine {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn history_reads_do_not_pin_dormant_worlds() {
+        let engine = Engine::new(Store::open(":memory:").unwrap());
+        for n in 0..16 {
+            let id = engine
+                .create(
+                    &format!("Nr. {n}"),
+                    Config {
+                        size: 32,
+                        population: 0,
+                        ..Config::default()
+                    },
+                )
+                .unwrap();
+            assert_eq!(engine.history(id, 20).unwrap().len(), 1);
+        }
+        assert!(engine.pool.lock().unwrap().is_empty());
+    }
     #[test]
     fn parallel_runs_pause_archive_evict_and_resume() {
         let engine = Engine::new(Store::open(":memory:").unwrap());
