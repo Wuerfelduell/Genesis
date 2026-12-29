@@ -1,0 +1,30 @@
+{
+  "title": "Schnelltest der Forschungswerkzeuge",
+  "hours": 240,
+  "seeds": [
+    42,
+    7,
+    103,
+    811
+  ],
+  "base": {
+    "population": 30,
+    "size": 96
+  },
+  "groups": [
+    {
+      "name": "Kontrolle"
+    },
+    {
+      "name": "OhneMitteilungen",
+      "parameters": {
+        "communication": false
+      }
+    }
+  ],
+  "snapshots": [
+    24,
+    168
+  ],
+  "archive_first": true
+}

@@ -197,7 +197,11 @@ fn frame(l: &Live, kind: &str, id: Option<Id>, cell: Option<usize>) -> Result<Ou
 }
 pub fn handle(engine: &Engine, req: Request) -> Result<Output> {
     #[derive(serde::Serialize)]
-    struct CatalogResponse {model:&'static str,defaults:Config,worlds:Vec<crate::storage::Catalog>}
+    struct CatalogResponse {
+        model: &'static str,
+        defaults: Config,
+        worlds: Vec<crate::storage::Catalog>,
+    }
     use Request::*;
     let db = &engine.db;
     match req {

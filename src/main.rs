@@ -25,16 +25,37 @@ enum Command {
     },
     /// Einen reproduzierbaren Lauf ohne Oberfläche starten
     Run {
-        #[arg(long, default_value_t = 42)]
-        seed: u64,
-        #[arg(long, default_value_t = 512)]
-        size: usize,
-        #[arg(long, default_value_t = 100)]
-        population: usize,
+        #[arg(long)]
+        config: Option<PathBuf>,
+        #[arg(long)]
+        seed: Option<u64>,
+        #[arg(long)]
+        size: Option<usize>,
+        #[arg(long)]
+        population: Option<usize>,
         #[arg(long, default_value_t = 168)]
         hours: u64,
         #[arg(long)]
         inspect: Option<u64>,
+        /// Weitere JSON-Parameter, z. B. --set communication=false --set vision=6
+        #[arg(long = "set", value_name = "SCHLÜSSEL=WERT")]
+        overrides: Vec<String>,
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// Zusätzlich eine im Dashboard fortsetzbare Datenbank erzeugen
+        #[arg(long, requires = "out")]
+        sqlite: bool,
+        #[arg(long, value_delimiter = ',')]
+        snapshots: Vec<u64>,
+    },
+    /// Gepaarte Versuche aus einem JSON-Plan
+    Experiment {
+        #[arg(long)]
+        plan: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 1)]
+        jobs: usize,
     },
     /// Eine subjektive Wahrnehmung vor dem ersten Schritt exportieren
     Probe {
@@ -67,30 +88,63 @@ fn main() -> Result<()> {
     }) {
         Command::Serve { db, port, no_open } => genesis::server::serve(&db, port, !no_open)?,
         Command::Run {
+            config,
             seed,
             size,
             population,
             hours,
             inspect,
+            overrides,
+            out,
+            sqlite,
+            snapshots,
         } => {
-            use genesis::world::{Runtime, World};
-            let mut w = World::new(Config {
-                seed,
-                size,
-                population,
-                ..Config::default()
-            })?;
-            let mut rt = Runtime::default();
-            for _ in 0..hours {
-                w.step(&mut rt);
+            use genesis::experiment::{Job, RunRow, run};
+            let mut cfg = if let Some(path) = config {
+                serde_json::from_slice::<serde_json::Value>(&std::fs::read(path)?)?
+            } else {
+                serde_json::json!({})
+            };
+            ensure!(cfg.is_object(), "Konfiguration als JSON-Objekt angeben");
+            for entry in overrides {
+                let Some((key, value)) = entry.split_once('=') else {
+                    anyhow::bail!("Parameter als Schlüssel=Wert angeben");
+                };
+                cfg[key] = serde_json::from_str(value)?;
             }
+            if let Some(seed) = seed {
+                cfg["seed"] = seed.into();
+            }
+            if let Some(size) = size {
+                cfg["size"] = size.into();
+            }
+            if let Some(population) = population {
+                cfg["population"] = population.into();
+            }
+            ensure!(
+                snapshots.iter().all(|&h| h <= hours && h > 0),
+                "Momentaufnahme außerhalb der Laufzeit"
+            );
+            let c = genesis::api::parse_config(cfg)?;
+            let s = run(
+                c,
+                Job {
+                    name: "Einzellauf",
+                    hours,
+                    snapshots: &snapshots,
+                    out: out.as_deref(),
+                    sqlite,
+                },
+            )?;
             println!(
                 "{}",
                 serde_json::to_string_pretty(
-                    &serde_json::json!({"state":w.digest(),"time":w.calendar(),"alive":w.people.len(),"deaths":w.deaths,"person":inspect.and_then(|id|w.person(id))})
+                    &serde_json::json!({"summary":RunRow::capture(&s,"Einzellauf"),
+                "time":s.world.calendar(),"deaths":s.world.deaths,"person":inspect.and_then(|id|s.world.person(id)),"findings":s.observer.analysis.first})
                 )?
             );
         }
+        Command::Experiment { plan, out, jobs } => genesis::experiment::batch(&plan, &out, jobs)?,
         Command::Probe {
             seed,
             id,

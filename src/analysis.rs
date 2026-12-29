@@ -436,3 +436,121 @@ impl Analysis {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        config::Config,
+        observer::{Buffer, State},
+        world::Runtime,
+    };
+    fn setup() -> World {
+        World::new(Config {
+            size: 48,
+            population: 8,
+            ..Config::default()
+        })
+        .unwrap()
+    }
+    fn trade(t: &mut Trace, tick: u64, from: Id, to: Id, object: u64) {
+        t.record(
+            tick,
+            10,
+            from,
+            Some(to),
+            Fact::Interaction {
+                action: Action::Exchange,
+                sent: Some(Stamp {
+                    id: object,
+                    kind: Material::Stone,
+                }),
+                received: Some(Stamp {
+                    id: 100 + tick,
+                    kind: Material::Wood,
+                }),
+                amount: 0.,
+            },
+        );
+    }
+    #[test]
+    fn no_effect_on_physics_or_choice() {
+        let mut a = setup();
+        let mut b = State::from_world(a.clone());
+        let mut ra = Runtime::default();
+        let mut rb = Runtime::default();
+        let mut pending = Buffer::default();
+        for _ in 0..250 {
+            a.step(&mut ra);
+            b.step(&mut rb, &mut pending);
+        }
+        assert_eq!(a.digest(), b.world.digest());
+        assert_eq!(pending.points.len(), 10);
+        assert!(
+            pending
+                .events
+                .iter()
+                .all(|e| e.prior.iter().all(|p| *p > 0 && *p < e.seq))
+        );
+    }
+    #[test]
+    fn exchange_needs_separate_days_and_span() {
+        let mut w = setup();
+        let mut a = Analysis::default();
+        let mut t = Trace::default();
+        for tick in [1, 2, 3, 25, 48, 49] {
+            w.tick = tick;
+            t.clear();
+            trade(&mut t, tick, 1, 2, tick);
+            a.observe(&w, &t);
+            assert_eq!(a.first.contains_key("Wiederholter Tausch"), tick == 49);
+        }
+        assert!(!a.first.contains_key("Tauschmedium"));
+    }
+    #[test]
+    fn no_money_from_a_single_pass_through() {
+        let mut w = setup();
+        let mut a = Analysis::default();
+        let mut t = Trace::default();
+        for i in 1..=3 {
+            let tick = 2 * i;
+            t.clear();
+            w.tick = tick;
+            trade(&mut t, tick, 1, 2 + i, i);
+            a.observe(&w, &t);
+            w.tick += 1;
+            t.clear();
+            trade(&mut t, tick + 1, 2 + i, 2, i);
+            a.observe(&w, &t);
+            assert_eq!(a.first.contains_key("Tauschmedium"), i == 3);
+        }
+    }
+    #[test]
+    fn proximity_and_a_single_contact_are_insufficient() {
+        let mut w = setup();
+        let mut a = Analysis::default();
+        let t = Trace::default();
+        for p in &mut w.people {
+            p.position = 510;
+            p.social.update(8, 1, 0.28, 0.);
+        }
+        for day in 1..=8 {
+            w.tick = day * 24;
+            a.observe(&w, &t);
+        }
+        assert!(a.first.is_empty());
+        for i in 0..3 {
+            for j in 0..3 {
+                if i != j {
+                    w.people[i].social.update(j as u64 + 1, 195, 0.6, 0.);
+                }
+            }
+        }
+        for day in 9..=15 {
+            w.tick = day * 24;
+            a.observe(&w, &t);
+            assert_eq!(a.first.contains_key("Stabiles Netz"), day == 15);
+        }
+        assert!(!a.first.contains_key("Asymmetrisches Folgen"));
+    }
+}

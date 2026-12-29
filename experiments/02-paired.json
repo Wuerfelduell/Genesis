@@ -1,0 +1,43 @@
+{
+  "title": "E02 · Andere Seeds und gepaarte Varianten",
+  "hours": 115200,
+  "seeds": [
+    7,
+    103,
+    811,
+    2027,
+    5701,
+    9901,
+    17011,
+    45139
+  ],
+  "groups": [
+    {
+      "name": "Referenz"
+    },
+    {
+      "name": "OhneMitteilungen",
+      "parameters": {
+        "communication": false
+      }
+    },
+    {
+      "name": "WenigerRessourcen",
+      "parameters": {
+        "resources": 0.35
+      }
+    },
+    {
+      "name": "OhneGedaechtnis",
+      "parameters": {
+        "memory": 0
+      }
+    }
+  ],
+  "snapshots": [
+    168,
+    1152,
+    11520,
+    57600
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "title": "E01 · Erster ungestörter Verlauf",
+  "hours": 115200,
+  "seeds": [
+    42
+  ],
+  "groups": [
+    {
+      "name": "Referenz"
+    }
+  ],
+  "snapshots": [
+    24,
+    168,
+    1152,
+    5760,
+    11520,
+    28800,
+    57600,
+    86400
+  ],
+  "archive_first": true
+}
